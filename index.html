@@ -11,7 +11,7 @@
 main,header,footer{max-width:720px;margin:auto;padding:12px 14px}
 h1{font-size:1.1rem;margin:0 0 8px;color:var(--ac)}h2{font-size:1.1rem;color:var(--ac)}h3{font-size:1rem;border-bottom:2px solid var(--ac);margin-top:28px}
 label.f{display:block;font-size:.85rem;margin:4px 0}
-input,textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+input,textarea,select{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2;padding:6px 8px}
 nav div{max-width:720px;margin:auto;display:flex;gap:4px;align-items:center}
 button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:8px;cursor:pointer}
@@ -27,20 +27,42 @@ button[aria-pressed=true]{background:var(--ac);color:var(--bg);border-color:var(
 .act{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 [hidden]{display:none!important}
 .pv{display:none}
-@media print{nav,.act,#msg{display:none!important}section{display:block!important}.item{break-inside:avoid}
+.scale button.carried[aria-pressed=true],.na.carried[aria-pressed=true]{background:var(--soft);color:var(--fg);border:3px dashed var(--ac)}
+.prev{font-size:.85rem;margin-top:6px}.warn{font-weight:700;color:var(--sub)}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
+#banner{border:2px solid var(--ac);border-radius:8px;padding:10px;margin-top:8px}
+#hist li{margin:3px 0}
+@media print{#hist,#banner,.hbar{display:none!important}nav,.act,#msg{display:none!important}section{display:block!important}.item{break-inside:avoid}
 textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #999;padding:6px;min-height:3em}
 :root,:root[data-theme]{--bg:#fff;--fg:#000;--sub:#6b4531;--soft:#fff;--ac:#17633f}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body>
 <header>
 <h1>HPH（ヘルスプロモーションを推進する病院・ヘルスサービス）<br>2020年基準実施のための自己評価ツール</h1>
+<label class="f">評価単位<select id="unit"><option>事業所</option><option>個人</option></select></label>
 <label class="f">組織・事業所名<input id="org"></label>
 <label class="f">評価日<input id="date" type="date"></label>
-<label class="f">評価者<input id="who"></label>
+<label class="f">評価者（個人の場合は必須。毎回同じ氏名・IDを入力）<input id="who"></label>
+<div id="banner" hidden><span id="bannerText"></span> <button id="carry" type="button">前回値を引き継ぐ</button></div>
+<div class="act hbar"><button id="commit" type="button">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・バックアップ</button></div>
+<p id="state" style="font-size:.85rem"></p>
 </header>
-<nav><div id="tabs"></div><div style="font-size:.85rem;margin-top:4px"><span id="prog" style="flex:1"></span><button id="next">次の未回答へ</button></div></nav>
+<nav><div id="tabs"></div><div style="font-size:.85rem;margin-top:4px"><span id="prog" style="flex:1"></span><button id="next">次の未回答・未確認へ</button></div></nav>
+<main id="hist" hidden>
+<button id="closeHist" type="button">← 入力画面に戻る</button>
+<h2>履歴</h2><label class="f">対象<select id="subject"></select></label>
+<div class="act"><button id="startNew" type="button">この対象の新しい評価を始める（前回値を引き継ぐ）</button><button id="blank" type="button">白紙の評価を始める</button></div>
+<div id="records"></div>
+<h2>差分</h2><label class="f">比較元（前）<select id="from"></select></label><label class="f">比較先（後）<select id="to"></select></label>
+<div id="diff"></div>
+<h2>バックアップ・解析用データ</h2>
+<p style="font-size:.85rem">記録はこの端末のこのブラウザだけに保存されます。ブラウザのデータを消すと失われるため、記録を保存するたびにバックアップしてください。バックアップには氏名や記述内容が含まれます。</p>
+<div class="act"><button id="backup" type="button">バックアップを書き出す</button><button id="allcsv" type="button">全履歴をCSVで保存</button></div>
+<label class="f">バックアップを読み込む（今ある記録は残し、ない記録だけ追加）<input type="file" id="restore" accept=".json,application/json"></label>
+<p id="hmsg" role="status"></p>
+</main>
 <main id="main"></main>
 <footer>
-<div class="act"><button id="csv">結果をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="reset">入力を全消去</button></div>
+<div class="act"><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="reset">入力中の内容を消去</button></div>
 <p id="msg" role="status" style="font-size:.85rem"></p>
 <p style="font-size:.75rem">出典：International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg; November 2021.（日本語版）<br>© The International Network of Health Promoting Hospitals and Health Services 2021</p>
 </footer>
@@ -49,8 +71,10 @@ const DATA=[{"id": "1", "title": "HPHへの組織的コミットメントを示�
 const KEY='hph2020-v1';
 const $=s=>document.querySelector(s);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
-let st={f:{},r:{},n:{}},canStore=true;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.r)st=s}catch(e){canStore=false}
+const HKEY='hph2020-history-v1',VER='HPH2020-SAT-1.1-ja';
+const fresh=()=>({f:{},r:{},n:{},c:{},cn:{},base:null,saved:null});
+let st=fresh(),canStore=true;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.r)st={...fresh(),...s}}catch(e){canStore=false}
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){canStore=false;$('#msg').textContent='この環境では自動保存できません。閉じる前にCSVで保存してください。'}}
 const items=[];DATA.forEach((c,ci)=>c.subs.forEach(s=>s.items.forEach(it=>items.push({...it,ci,c,s}))));
@@ -58,7 +82,8 @@ let cur=0;
 function show(i){cur=i;document.querySelectorAll('section').forEach((s,j)=>s.hidden=j!==i);[...$('#tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
 function progress(){
  const done=items.filter(i=>st.r[i.id]).length;
- $('#prog').textContent=`回答 ${done} / ${items.length}項目`;
+ const un=items.filter(i=>st.r[i.id]&&st.c[i.id]).length;
+ $('#prog').textContent=`回答 ${done} / ${items.length}項目`+(un?`（前回値のまま ${un}）`:'');
  [...$('#tabs').children].forEach((b,j)=>{const a=items.filter(i=>i.ci===j);b.textContent=`基準${j+1}\n${a.filter(i=>st.r[i.id]).length}/${a.length}`;b.style.whiteSpace='pre'})
 }
 function render(){
@@ -71,45 +96,180 @@ function render(){
    s.items.forEach(it=>{
     const box=el('div',{className:'item',id:'i'+it.id},el('div',{textContent:`${it.id}. ${it.s}`}),el('div',{className:'m',textContent:it.m}),
       el('div',{className:'ends'},el('span',{textContent:'未実施'}),el('span',{textContent:it.hi})));
-    const btns=[];
+    const btns=[],base=getRec(st.base),pl=el('div',{className:'prev'});
+    const paint=()=>{btns.forEach(y=>{y.setAttribute('aria-pressed',st.r[it.id]===y.dataset.v);y.classList.toggle('carried',!!st.c[it.id])});
+      pl.textContent='';if(!base)return;pl.append(`前回（${base.f.date}）：${label(base.r[it.id])}`);
+      if(st.c[it.id])pl.append(el('span',{className:'warn',textContent:'　未確認：同じ値のタップで確認'}));
+      else if(base.r[it.id]!==st.r[it.id])pl.append(`　→ 今回：${label(st.r[it.id])}`)};
     const mk=(v,label,cls)=>{const x=el('button',{type:'button',textContent:label,className:cls||''});x.dataset.v=v;x.setAttribute('aria-pressed',st.r[it.id]===v);
-      x.onclick=()=>{if(st.r[it.id]===v)delete st.r[it.id];else st.r[it.id]=v;btns.forEach(y=>y.setAttribute('aria-pressed',st.r[it.id]===y.dataset.v));save();progress()};btns.push(x);return x};
+      x.onclick=()=>{if(st.c[it.id]){delete st.c[it.id];st.r[it.id]=v}else if(st.r[it.id]===v)delete st.r[it.id];else st.r[it.id]=v;paint();changed();progress()};btns.push(x);return x};
     const row=el('div',{className:'scale'});for(let n=1;n<=10;n++)row.append(mk(String(n),String(n)));
-    box.append(row,mk('NA','該当なし','na'));sec.append(box)
+    box.append(row,mk('NA','該当なし','na'),pl);paint();sec.append(box)
    });
    const ta=el('textarea',{rows:4,value:st.n[s.id]||''}),pv=el('div',{className:'pv',textContent:ta.value});
-   ta.oninput=()=>{st.n[s.id]=pv.textContent=ta.value;save()};
-   sec.append(el('label',{},el('p',{className:'m',textContent:'備考と考察：'}),ta),pv)
+   const cn=el('div',{className:'prev warn'});
+   if(st.cn[s.id]){const ok=el('button',{type:'button',textContent:'この記述のままでよい'});ok.onclick=()=>{delete st.cn[s.id];cn.textContent='';changed()};cn.append('前回の記述を引き継いでいます（未確認） ',ok)}
+   ta.oninput=()=>{st.n[s.id]=pv.textContent=ta.value;delete st.cn[s.id];cn.textContent='';changed()};
+   sec.append(el('label',{},el('p',{className:'m',textContent:'備考と考察：'}),ta),cn,pv)
   });
   const nav=el('div',{className:'act'});
   if(ci<DATA.length-1){const nx=el('button',{type:'button',textContent:`基準${ci+2}へ進む →`});nx.onclick=()=>{show(ci+1);$('#main').scrollIntoView()};nav.append(nx)}
   sec.append(nav);$('#main').append(sec)
  });
- for(const k of ['org','date','who']){const e=$('#'+k);e.value=st.f[k]??(k==='date'?today():'');e.oninput=()=>{st.f[k]=e.value;save()}}
- st.f.date??=today();
- show(cur);progress()
+ st.f.date??=today();st.f.unit??='事業所';
+ for(const k of ['unit','org','date','who']){const e=$('#'+k);e.value=st.f[k]??'';e.oninput=()=>{st.f[k]=e.value;changed()}}
+ show(cur);progress();status()
 }
-$('#next').onclick=()=>{const t=items.find(i=>!st.r[i.id]);if(!t){$('#msg').textContent='全項目回答済みです。';$('#msg').scrollIntoView();return}show(t.ci);document.getElementById('i'+t.id).scrollIntoView()};
-function csvText(){
+$('#next').onclick=()=>{const t=items.find(i=>!st.r[i.id]||st.c[i.id]);if(!t){$('#msg').textContent='全項目が回答・確認済みです。';$('#msg').scrollIntoView();return}show(t.ci);document.getElementById('i'+t.id).scrollIntoView()};
+function csvText(list){
  const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
- const head=['組織・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','備考と考察'];
- const base=[$('#org').value,$('#date').value,$('#who').value],rows=[head];
- DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
-  s.items.forEach(i=>rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,st.r[i.id]==='NA'?'該当なし':st.r[i.id]||'',''] ));
-  rows.push([...base,'備考',s.id,cn,sn,'','','',st.n[s.id]||''])}));
- return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')
+ const rows=[['記録ID','保存日時','版','評価単位','組織・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
+ for(const x of list){const base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.f.unit||'事業所',x.f.org||'',x.f.date||'',x.f.who||''];
+  DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
+   s.items.forEach(i=>{const v=x.r[i.id];rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,v==='NA'?'該当なし':v||'',!v?'':x.c[i.id]?'前回値のまま':'確認済み',''])});
+   rows.push([...base,'備考',s.id,cn,sn,'','','',!x.n[s.id]?'':x.cn[s.id]?'前回値のまま':'確認済み',x.n[s.id]||''])}))}
+ return '\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')
 }
 let dl=null;const hosted=!!(window.claude&&window.claude.use);
 if(hosted){$('#csv').hidden=true;window.claude.use('downloads').then(d=>{dl=d;$('#csv').hidden=!d})}else $('#print').hidden=false;
 $('#print').onclick=()=>window.print();
-$('#csv').onclick=async()=>{
- const filename=`HPH自己評価_${$('#date').value||today()}.csv`,data=csvText();
- try{if(dl)await dl.save({filename,data});else{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type:'text/csv'})),download:filename});document.body.append(a);a.click();a.remove()}}
- catch(e){$('#msg').textContent='保存できませんでした（キャンセルされた可能性があります）。'}
-};
+async function download(filename,data,type,msg){
+ try{if(dl)await dl.save({filename,data});else{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type})),download:filename});document.body.append(a);a.click();a.remove()}}
+ catch(e){$(msg).textContent='保存できませんでした（キャンセルされた可能性があります）。'}
+}
+$('#csv').onclick=()=>download(`HPH自己評価_${$('#date').value||today()}.csv`,csvText([st]),'text/csv','#msg');
 let armed;
-$('#reset').onclick=e=>{const b=e.target;if(!armed){b.textContent='もう一度押すと全消去します';armed=setTimeout(()=>{armed=0;b.textContent='入力を全消去'},4000);return}
- clearTimeout(armed);armed=0;b.textContent='入力を全消去';st={f:{},r:{},n:{}};cur=0;render();save();$('#msg').textContent='消去しました。'};
+$('#reset').onclick=e=>{const b=e.target;if(!armed){b.textContent='もう一度押すと消去します';armed=setTimeout(()=>{armed=0;b.textContent='入力中の内容を消去'},4000);return}
+ clearTimeout(armed);armed=0;b.textContent='入力中の内容を消去';st=fresh();cur=0;render();save();$('#msg').textContent='入力中の内容を消去しました（保存済みの履歴は残っています）。'};
+// ---- 履歴 ----
+function readHist(){ // 壊れた保存データは上書きしない
+ try{const t=localStorage.getItem(HKEY);if(!t)return[];const a=JSON.parse(t);return Array.isArray(a)&&a.every(validRec)?a:null}catch(e){return null}
+}
+function writeHist(a){try{localStorage.setItem(HKEY,JSON.stringify(a));return true}catch(e){return false}}
+function isObj(o){return !!o&&typeof o==='object'&&!Array.isArray(o)}
+function validRec(x){
+ return isObj(x)&&typeof x.id==='string'&&!!x.id&&typeof x.savedAt==='string'&&x.ver===VER&&isObj(x.f)&&isObj(x.r)&&isObj(x.n)&&isObj(x.c)&&isObj(x.cn)
+  &&['unit','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)
+  &&Object.values(x.r).every(v=>/^([1-9]|10|NA)$/.test(v)&&typeof v==='string')&&Object.values(x.n).every(v=>typeof v==='string')
+}
+function getRec(id){return id?(readHist()||[]).find(x=>x.id===id):null}
+function label(v){return v==='NA'?'該当なし':v||'未回答'}
+const norm=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ');
+const skey=f=>JSON.stringify([f.unit||'事業所',norm(f.org),f.unit==='個人'?norm(f.who):'']);
+const sname=f=>`${f.unit}：${f.org}${f.unit==='個人'?' / '+f.who:''}`;
+const order=(a,b)=>a.f.date.localeCompare(b.f.date)||a.savedAt.localeCompare(b.savedAt);
+const recName=x=>x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}　${x.f.who||'評価者未記入'}（保存 ${new Date(x.savedAt).toLocaleString('ja-JP')}）`;
+const snapshot=()=>JSON.stringify([['unit','org','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort()]);
+const hasInput=()=>Object.keys(st.r).length>0||Object.values(st.n).some(v=>v);
+const unsaved=()=>hasInput()&&st.saved!==snapshot();
+function changed(){save();status()}
+function status(){
+ const h=readHist();
+ $('#state').textContent=h===null?'保存済みの履歴データを読み取れません。上書きを防ぐため、記録の保存を停止しています。':!hasInput()?'':unsaved()?'入力中（この内容はまだ履歴に記録していません）':st.savedId?'この内容は履歴に記録済みです。':'前回値を引き継いだ状態です（今回の評価はまだ記録していません）。';
+ const last=latest(skey(st.f),h||[]);
+ const showB=!!(last&&norm(st.f.org)&&!hasInput()&&!st.base);
+ $('#banner').hidden=!showB;if(showB)$('#bannerText').textContent=`同じ対象の前回記録（${last.f.date}）があります。`;
+}
+function latest(k,h){return h.filter(x=>skey(x.f)===k).sort(order).pop()}
+// 2回押しで実行する
+function twice(btn,warn,fn){
+ if(btn.dataset.armed){clearTimeout(+btn.dataset.armed);delete btn.dataset.armed;btn.textContent=btn.dataset.label;fn();return}
+ btn.dataset.label=btn.textContent;btn.textContent=warn;
+ btn.dataset.armed=setTimeout(()=>{delete btn.dataset.armed;btn.textContent=btn.dataset.label},5000)
+}
+const confirmIf=(cond,btn,warn,fn)=>cond||btn.dataset.armed?twice(btn,warn,fn):fn();
+function carryFrom(x){
+ const who=st.f.who&&skey(st.f)===skey(x.f)?st.f.who:x.f.who;
+ st=fresh();st.f={...x.f,who,date:today()};st.r={...x.r};st.n={...x.n};st.base=x.id;
+ for(const k in st.r)st.c[k]=true;for(const k in st.n)if(st.n[k])st.cn[k]=true;
+ st.saved=snapshot();cur=0;closeHist();render();save();
+ $('#msg').textContent='';$('#state').textContent=`${x.f.date}の値を引き継ぎました。点線の値は未確認です。評価者と評価日を確認してください。`;window.scrollTo(0,0)
+}
+$('#carry').onclick=()=>{const x=latest(skey(st.f),readHist()||[]);if(x)carryFrom(x)};
+$('#commit').onclick=e=>{
+ const b=e.target,say=t=>$('#state').textContent=t;
+ if(!norm(st.f.org))return say('組織・事業所名を入力してください。');
+ if(st.f.unit==='個人'&&!norm(st.f.who))return say('個人の評価では、評価者の氏名またはIDを入力してください。');
+ if(!st.f.date)return say('評価日を入力してください。');
+ if(!hasInput())return say('評価がまだ入力されていません。');
+ const h=readHist();if(h===null)return status();
+ if(st.saved===snapshot()&&h.some(x=>x.id===st.savedId))return say('同じ内容は記録済みです。');
+ const miss=items.filter(i=>!st.r[i.id]).length,un=items.filter(i=>st.c[i.id]).length+Object.keys(st.cn).length;
+ const src=getRec(st.base),other=!!src&&skey(src.f)!==skey(st.f);
+ confirmIf(miss+un>0||other,b,(other?'引き継ぎ元と対象が違います。':'')+`未回答${miss}・未確認${un}。もう一度押すと記録`,()=>{
+  const now=readHist();if(now===null)return status();
+  const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,f:{unit:st.f.unit,org:st.f.org||'',date:st.f.date,who:st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
+  if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
+  st.saved=snapshot();st.savedId=id;save();status();say('履歴に記録しました。「履歴・差分・バックアップ」からバックアップしてください。')
+ })
+};
+// ---- 履歴画面 ----
+const formEls=()=>[document.querySelector('nav'),$('#main'),document.querySelector('footer'),...document.querySelectorAll('header label,header .hbar,#state,#banner')];
+let selKey='';
+function openHist(){formEls().forEach(e=>e.hidden=true);$('#hist').hidden=false;$('#hmsg').textContent='';selKey=skey(st.f);drawHist();window.scrollTo(0,0)}
+function closeHist(){$('#hist').hidden=true;formEls().forEach(e=>e.hidden=false);status()}
+$('#openHist').onclick=openHist;$('#closeHist').onclick=closeHist;
+function drawHist(){
+ const h=readHist(),sel=$('#subject');sel.textContent='';$('#records').textContent='';
+ if(h===null){$('#hmsg').textContent='保存済みの履歴データを読み取れません。データは変更していません。'}
+ const keys=new Map((h||[]).slice().sort(order).map(x=>[skey(x.f),sname(x.f)]));
+ if(!keys.has(selKey))selKey=keys.keys().next().value||'';
+ for(const[k,v]of keys)sel.append(el('option',{value:k,textContent:v}));
+ sel.value=selKey;sel.onchange=()=>{selKey=sel.value;drawHist()};
+ const list=(h||[]).filter(x=>skey(x.f)===selKey).sort(order);
+ $('#startNew').disabled=!list.length;
+ if(!list.length)$('#records').append(el('p',{textContent:'記録はまだありません。'}));
+ list.slice().reverse().forEach(x=>{
+  const del=el('button',{type:'button',textContent:'この記録を削除'});
+  del.onclick=()=>twice(del,'もう一度押すと削除（元に戻せません）',()=>{const now=readHist();if(now&&writeHist(now.filter(y=>y.id!==x.id)))drawHist();else $('#hmsg').textContent='削除できませんでした。'});
+  const csv=el('button',{type:'button',textContent:'CSV'});csv.onclick=()=>download(`HPH自己評価_${x.f.date}_${x.id}.csv`,csvText([x]),'text/csv','#hmsg');
+  $('#records').append(el('div',{className:'card'},el('div',{textContent:recName(x)}),el('div',{className:'prev',textContent:`回答 ${Object.keys(x.r).length}/${items.length}　前回値のまま ${Object.keys(x.c).length}`}),el('div',{className:'act'},csv,del)))
+ });
+ const cmp=list.slice();
+ if(unsaved()&&skey(st.f)===selKey)cmp.push({...st,id:'',savedAt:''});
+ for(const[id,idx]of[['from',cmp.length-2],['to',cmp.length-1]]){
+  const s=$('#'+id);s.textContent='';cmp.forEach((x,i)=>s.append(el('option',{value:i,textContent:recName(x)})));
+  s.value=String(Math.max(idx,0));s.onchange=()=>drawDiff(cmp)
+ }
+ drawDiff(cmp)
+}
+function drawDiff(cmp){
+ const out=$('#diff');out.textContent='';
+ if(cmp.length<2){out.append(el('p',{textContent:'同じ対象の記録が2件以上になると、差分を表示します。'}));return}
+ const a=cmp[+$('#from').value],b=cmp[+$('#to').value];
+ if(a===b){out.append(el('p',{textContent:'異なる2件を選んでください。'}));return}
+ const g={'上昇':[],'低下':[],'「該当なし」との切り替え':[],'新たに回答':[],'未回答になった':[]};let same=0,both=0,carried=0;
+ for(const i of items){
+  const x=a.r[i.id],y=b.r[i.id];if(y&&b.c[i.id])carried++;
+  if(x===y){if(x)same++;else both++;continue}
+  const k=!x?'新たに回答':!y?'未回答になった':x==='NA'||y==='NA'?'「該当なし」との切り替え':+y>+x?'上昇':'低下';
+  g[k].push({i,text:`${label(x)} → ${label(y)}${x&&y&&x!=='NA'&&y!=='NA'?`（${+y>+x?'+':''}${y-x}）`:''}${b.c[i.id]?'（比較先は未確認）':''}`})
+ }
+ out.append(el('p',{textContent:Object.entries(g).map(([k,v])=>`${k} ${v.length}`).concat(`変化なし ${same}`,`両方未回答 ${both}`).join('、')}));
+ if(carried)out.append(el('p',{className:'warn',textContent:`比較先には前回値のままの項目が${carried}件あります。「変化なし」は再評価した結果とは限りません。`}));
+ for(const[k,v]of Object.entries(g)){if(!v.length)continue;
+  out.append(el('h3',{textContent:`${k}（${v.length}）`}),el('ul',{},...v.map(d=>el('li',{},el('b',{textContent:`${d.i.id}　${d.text}`}),el('div',{className:'prev',textContent:d.i.s.items.find(x=>x.id===d.i.id).s})))))}
+ const notes=DATA.flatMap(c=>c.subs).filter(s=>(a.n[s.id]||'')!==(b.n[s.id]||''));
+ if(notes.length){out.append(el('h3',{textContent:`備考と考察の変更（${notes.length}）`}));
+  for(const s of notes)out.append(el('div',{className:'card'},el('b',{textContent:`${s.id}. ${s.title}`}),el('div',{textContent:'前：'+(a.n[s.id]||'（なし）'),style:'white-space:pre-wrap'}),el('div',{textContent:'後：'+(b.n[s.id]||'（なし）'),style:'white-space:pre-wrap'})))}
+}
+$('#startNew').onclick=e=>{const x=latest(selKey,readHist()||[]);if(x)confirmIf(unsaved(),e.target,'未記録の入力は消えます。もう一度押すと開始',()=>carryFrom(x))};
+$('#blank').onclick=e=>confirmIf(unsaved(),e.target,'未記録の入力は消えます。もう一度押すと開始',()=>{st=fresh();cur=0;closeHist();render();save();window.scrollTo(0,0)});
+$('#backup').onclick=()=>{const h=readHist();if(h===null)return;download(`HPH自己評価_バックアップ_${today()}.json`,JSON.stringify({app:'hph2020-self-assessment',ver:VER,records:h,draft:st}),'application/json','#hmsg')};
+$('#allcsv').onclick=()=>{const h=readHist();if(!h||!h.length){$('#hmsg').textContent='保存済みの記録がありません。';return}download(`HPH自己評価_全履歴_${today()}.csv`,csvText(h.slice().sort(order)),'text/csv','#hmsg')};
+$('#restore').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;let msg;
+ try{
+  const d=JSON.parse(await f.text());
+  if(d.app!=='hph2020-self-assessment'||!Array.isArray(d.records)||!d.records.every(validRec))throw 0;
+  const h=readHist();if(h===null)throw 0;
+  const ids=new Set(h.map(x=>x.id)),add=d.records.filter(x=>!ids.has(x.id)&&ids.add(x.id));
+  msg=writeHist([...h,...add])?`${add.length}件を追加しました（重複 ${d.records.length-add.length}件）。入力中の内容は変更していません。`:'保存できませんでした。';
+ }catch(x){msg='読み込めませんでした。このツールで書き出したバックアップか確認してください。記録は変更していません。'}
+ e.target.value='';drawHist();$('#hmsg').textContent=msg
+};
+
 render();
 if(!canStore)save();
 </script></body></html>
