@@ -240,4 +240,5 @@ $('#log').onclick=()=>{
   const q=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   save(`名簿の変更記録_${today()}.csv`,'﻿'+[['日時（UTC）','操作','ID','内容'],...log].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')
 };
+$('#appVer').textContent=`アプリの版：${APP_VERSION}`;
 init();

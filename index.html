@@ -112,6 +112,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <footer>
 <div class="act" id="footAct"><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="refillAll">前回値を全体に入れ直す</button><button id="reset">評価全体をリセット</button></div>
 <p id="msg" role="status" class="small"></p>
+<p class="small" id="appVer"></p>
 <p class="small" id="adminLink"><a href="admin.html">名簿の管理（事務局用）</a></p>
 <p style="font-size:.75rem">出典：International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg; November 2021.（日本語版）<br>© The International Network of Health Promoting Hospitals and Health Services 2021</p>
 </footer>
@@ -333,8 +334,8 @@ $('#next').onclick=()=>{const t=items.find(i=>!st.r[i.id]||st.c[i.id]);if(!t){$(
 // ---- CSVとダウンロード ----
 const csvRows=rows=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')};
 function csvText(list){
-  const rows=[['記録ID','保存日時','版','評価単位','対象ID','会員番号','枝番','個人ID','法人・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
-  for(const x of list){const sid=x.f.sid||'',base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.f.unit,sid,sid.slice(0,9),sid.slice(10),x.f.unit==='個人'?x.f.pid||'':'',x.f.org||'',x.f.date||'',x.f.unit==='個人'?'':x.f.who||''];
+  const rows=[['記録ID','保存日時','評価票の版','記録時のアプリの版','名簿の版','評価単位','対象ID','会員番号','枝番','個人ID','法人・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
+  for(const x of list){const sid=x.f.sid||'',base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.id?x.appVer||'':APP_VERSION,x.id?x.rosterRevision||'':roster?.revision||'',x.f.unit,sid,sid.slice(0,9),sid.slice(10),x.f.unit==='個人'?x.f.pid||'':'',x.f.org||'',x.f.date||'',x.f.unit==='個人'?'':x.f.who||''];
    DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
     s.items.forEach(i=>{const v=x.r[i.id];rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,v==='NA'?'該当なし':v||'',!v?'':x.c[i.id]?'前回値のまま':'確認済み',''])});
     rows.push([...base,'備考',s.id,cn,sn,'','','',!x.n[s.id]?'':x.cn[s.id]?'前回値のまま':'確認済み',x.n[s.id]||''])}))}
@@ -371,7 +372,7 @@ $('#commit').onclick=e=>{
    const now=readHist();if(now===null)return status();
    const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
    const ind=st.f.unit==='個人';
-   const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,rosterRevision:roster.revision,f:{unit:st.f.unit,sid:st.f.sid,pid:ind?st.f.pid:'',org:Roster.find(roster,st.f.sid).name,date:st.f.date,who:ind?'':st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
+   const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,appVer:APP_VERSION,rosterRevision:roster.revision,f:{unit:st.f.unit,sid:st.f.sid,pid:ind?st.f.pid:'',org:Roster.find(roster,st.f.sid).name,date:st.f.date,who:ind?'':st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
    if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
    st.saved=snapshot();st.savedId=id;st.pristine=false;save();status();say('履歴に記録しました。バックアップも書き出してください。続けてAIで分析できます。')
   })
@@ -447,7 +448,7 @@ $('#blank').onclick=async()=>{if(unsaved()&&!st.pristine&&!await ask('入力中�
 function exportBackup(name,records,persons,extra){
   const a=readAi();if(!a){$('#hmsg').textContent='AIの回答の保存データを読み取れないため、書き出せません。';return}
   const ids=new Set(records.map(x=>x.id));
-  download(name,JSON.stringify({app:'hph2020-self-assessment',format:2,ver:VER,persons,records,ai:a.filter(x=>ids.has(x.recordId)),...extra}),'application/json','#hmsg')
+  download(name,JSON.stringify({app:'hph2020-self-assessment',format:2,ver:VER,appVer:APP_VERSION,persons,records,ai:a.filter(x=>ids.has(x.recordId)),...extra}),'application/json','#hmsg')
 }
 $('#backup').onclick=()=>{const h=readHist(),p=readPersons();if(!h||!p){$('#hmsg').textContent='保存データを読み取れないため、書き出せません。';return}exportBackup(`HPH自己評価_全対象バックアップ_${today()}.json`,h,p,{draft:st})};
 const subjectRecs=()=>(readHist()||[]).filter(x=>skey(x.f)===selKey).sort(order);
@@ -522,10 +523,10 @@ function refRows(x){
   return DATA.flatMap(c=>[row(`基準${c.id}`,idsC(c)),...c.subs.map(s=>row(`　${s.id}`,idsS(s)))])
 }
 function refCsv(list){
-  const rows=[['注記','記録ID','評価日','対象ID','個人ID','法人・事業所名','区分','番号','名称','中央値（参考値）','平均（参考値）','使用項目数','項目数','該当なし','未回答','未確認']];
+  const rows=[['注記','記録時のアプリの版','記録ID','評価日','対象ID','個人ID','法人・事業所名','区分','番号','名称','中央値（参考値）','平均（参考値）','使用項目数','項目数','該当なし','未回答','未確認']];
   for(const x of list)for(const c of DATA){
    for(const [kind,o,ids] of [['基準',c,idsC(c)],...c.subs.map(s=>['サブ基準',s,idsS(s)])]){
-    const s=stats(x,ids);rows.push([REF,x.id,x.f.date,x.f.sid,x.f.unit==='個人'?x.f.pid:'',x.f.org,kind,o.id,o.title,s.med===null?'':s.med,s.mean===null?'':Math.round(s.mean*100)/100,s.n,s.total,s.na,s.none,s.unc])}}
+    const s=stats(x,ids);rows.push([REF,x.appVer||'',x.id,x.f.date,x.f.sid,x.f.unit==='個人'?x.f.pid:'',x.f.org,kind,o.id,o.title,s.med===null?'':s.med,s.mean===null?'':Math.round(s.mean*100)/100,s.n,s.total,s.na,s.none,s.unc])}}
   return csvRows(rows)
 }
 const BINS=[['1–2',1,2,'--b1'],['3–4',3,4,'--b2'],['5–6',5,6,'--b3'],['7–8',7,8,'--b4'],['9–10',9,10,'--b5']];
@@ -639,7 +640,7 @@ $('#aiSave').onclick=()=>{
   const answer=$('#aiAnswer').value.trim(),a=readAi(),say=t=>$('#aiSaveMsg').textContent=t;
   if(!answer)return say('回答を貼り付けてください。');
   if(!a||!getRec(aiId))return say('保存データを読み取れないため、保存できません。');
-  const row={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),recordId:aiId,ai:$('#aiName').value,savedAt:new Date().toISOString(),answer,prompt:$('#aiPrompt').value};
+  const row={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),recordId:aiId,ai:$('#aiName').value,savedAt:new Date().toISOString(),answer,prompt:$('#aiPrompt').value,appVer:APP_VERSION};
   if(!writeKey(AKEY,[...a,row]))return say('保存できませんでした。');
   $('#aiAnswer').value='';drawAiList();say('保存しました。バックアップに含まれます。')
 };
@@ -656,6 +657,7 @@ function drawAiList(){
 }
 
 // ---- 起動 ----
+$('#appVer').textContent=`アプリの版：${APP_VERSION}　評価票の版：${VER}`;
 st.f.unit??='事業所';st.f.sid??='';
 if(st.savedId&&recorded()){const x=getRec(st.savedId);if(x&&localDay(x.savedAt)<today()){const f={...st.f,date:today()};st=fresh();st.f=f;fillFrom(x);save()}}
 render();

@@ -22,6 +22,12 @@ https://fumihirosaitoh.github.io/hph-self-assessment/
 - 番号は変更・再利用しません。登録をやめるときは「利用停止」にします。削除は公開前の誤登録だけです。
 - 編集は一度に一人で行い、最新の公開版から始めます。停止日などは「変更記録」を書き出して事務局で保管します。
 
+## 版の管理
+- アプリの版番号は `roster.js` の `APP_VERSION` で管理し、画面の下に表示します。記録、CSV、バックアップ、保存したAIの回答にも残します。
+- 番号は「大きな変更.機能の追加.修正」の順です。試験版には `-beta.番号` を付けます。
+- 公開する内容を変えるときは版番号を上げ、`CHANGELOG.md` に記録します。
+- 評価票の版（`HPH2020-SAT-1.1-ja`）と名簿の版は、アプリの版とは別に管理します。
+
 ## 構成
 `index.html`（評価画面）、`admin.html`・`admin.js`（名簿管理）、`roster.js`（共通処理）、`members.json`（名簿）、`vendor/pdfjs/`（PDFの文字取り出し。[PDF.js](https://github.com/mozilla/pdf.js)、Apache-2.0）
 
