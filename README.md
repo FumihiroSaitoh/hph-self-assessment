@@ -59,4 +59,5 @@ International Network of Health Promoting Hospitals and Health Services. Self-As
 - 記録を取り下げる：`data` ブランチの `shared/会員番号.json` で、`records`（AIの回答は `ai`）から削除し、そのIDを `removed` に追加します。アプリは次の読み込みで端末からも消します。**投稿、投稿へのコメント、変更履歴には内容が残るため、投稿の削除も必要です。** 履歴から完全に消すには別の作業が必要で、他の人が取得したコピーは消せません。
 
 ## ご意見・ご要望（2.4.0）
-アプリの「ご意見・ご要望」から、題名が `[ご意見]` で始まる投稿（Issues）が届きます。内容は公開されます。自動処理はしません。GitHubの Issues の画面で確認し、返信や対応後に閉じます。通知を受けるには、リポジトリの Watch の設定を確認してください。
+無記名で、利用者のアカウントは要りません。アプリ → 中継（Google Apps Script、`relay/Code.gs`）→ 意見専用の公開リポジトリ `hph-feedback` の `feedback/` にテキストで保存します。内容は公開されます。
+設定手順は `relay/SETUP.md`。設定後、`feedback-config.js` に中継のURLを入れ、版番号を上げて公開します。鍵はどのファイルにも書きません。

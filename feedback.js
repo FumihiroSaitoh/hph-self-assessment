@@ -1,33 +1,51 @@
-// ご意見・ご要望。利用者がGitHubの画面で投稿する（このアプリから自動では送らない）。
+// ご意見・ご要望（無記名）。中継（relay/）を通して、意見専用のリポジトリに保存する。アカウントは要らない。
 (()=>{
-const REPO='FumihiroSaitoh/hph-self-assessment',DKEY='hph2020-v2-feedback',URLMAX=6000;
+// 中継のウェブアプリのURL。空の間は送信できず、テキストの書き出しとコピーだけになる。
+const RELAY=window.HPH_FEEDBACK_RELAY||'';
+const LIST='https://github.com/FumihiroSaitoh/hph-feedback/tree/main/feedback';
+const DKEY='hph2020-v2-feedback';
 const say=t=>$('#fbMsg').textContent=t;
-let from='form',url='',body='',long=false;
+let from='form',id='',sending=false;
+const newId=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(n=>n.toString(16).padStart(2,'0')).join('')};
 const device=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'iPhone・iPad':/Android/.test(navigator.userAgent)?'Android':'パソコンなど';
-function build(){
-  const kind=$('#fbKind').value,text=$('#fbText').value.trim();
-  body=text?`【種類】${kind}\n\n${text}`+($('#fbEnv').checked?`\n\n（アプリの版 ${APP_VERSION}／${device()}）`:''):'';
-  $('#fbPreview').value=body;
-  const make=b=>`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`[ご意見] ${kind}`)}&body=${encodeURIComponent(b)}`;
-  long=!!body&&make(body).length>URLMAX;
-  url=body?make(long?'（この行を消して、コピーした内容を貼り付けてください）':body):'';
-  $('#fbHow').textContent=long?'内容が長いため、①「内容をコピー」→ ②投稿画面を開いて本文に貼り付け、の順で送ります。':'';
-  gate()
-}
+const env=()=>$('#fbEnv').checked?`アプリの版 ${APP_VERSION}／${device()}`:'';
+const text=()=>$('#fbText').value.trim();
+const asFile=()=>`無記名の意見\n種類：${$('#fbKind').value}\n${env()?`環境：${env()}\n`:''}\n${text()}\n`;
+function build(){$('#fbPreview').value=text()?asFile():'';gate()}
 function gate(){
-  const ready=$('#fbOk').checked&&!!url,a=$('#fbLink');
-  $('#fbCopy').disabled=!ready;
-  if(ready){a.href=url;a.removeAttribute('aria-disabled')}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true')}
+  const ready=$('#fbOk').checked&&!!text()&&!sending;
+  $('#fbCopy').disabled=$('#fbSave').disabled=!ready;
+  $('#fbSend').disabled=!ready||!RELAY;
 }
-function changed(){$('#fbOk').checked=false;say('');try{localStorage.setItem(DKEY,JSON.stringify({kind:$('#fbKind').value,text:$('#fbText').value}))}catch(e){say('この端末には書きかけを保存できません。')}build()}
-try{const d=JSON.parse(localStorage.getItem(DKEY));if(d&&typeof d.text==='string'){$('#fbText').value=d.text;if([...$('#fbKind').options].some(o=>o.value===d.kind))$('#fbKind').value=d.kind}}catch(e){}
+function store(){try{localStorage.setItem(DKEY,JSON.stringify({id,kind:$('#fbKind').value,env:$('#fbEnv').checked,text:$('#fbText').value}))}catch(e){say('この端末には書きかけを保存できません。')}}
+// 内容を変えたら別の意見として扱う。同じ内容の再送は同じ番号になる
+function changed(){id=newId();$('#fbOk').checked=false;say('');store();build()}
+try{const d=JSON.parse(localStorage.getItem(DKEY));if(d&&typeof d.text==='string'){$('#fbText').value=d.text;$('#fbEnv').checked=!!d.env;if(typeof d.id==='string')id=d.id;if([...$('#fbKind').options].some(o=>o.value===d.kind))$('#fbKind').value=d.kind}}catch(e){}
+if(!id)id=newId();
+$('#fbNotReady').hidden=!!RELAY;$('#fbSend').hidden=!RELAY;$('#fbList').href=LIST;$('#fbListBox').hidden=!RELAY;
 function open(){from=!$('#hist').hidden?'hist':'form';showScreen('fb');$('#fbOk').checked=false;say('');build();window.scrollTo(0,0)}
 $('#openFb').onclick=$('#openFb2').onclick=open;
 $('#closeFb').onclick=()=>{showScreen(from);if(from==='form')render();else drawHist();window.scrollTo(0,0)};
 $('#fbText').oninput=$('#fbKind').onchange=$('#fbEnv').onchange=changed;
 $('#fbOk').onchange=gate;
-$('#fbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(body);say('コピーしました。')}catch(e){$('#fbPreview').select();say('自動でコピーできません。選択された文字を手動でコピーしてください。')}};
-$('#fbLink').addEventListener('click',()=>{if($('#fbLink').href)say('GitHubで「Create」（投稿）を押すと送られます。送れたことを確認してから、書いた内容を消してください。')});
-$('#fbClear').onclick=async()=>{if(!$('#fbText').value||!await ask('書いた内容を消します。','消す'))return;$('#fbText').value='';changed()};
-$('#fbList').href=`https://github.com/${REPO}/issues?q=${encodeURIComponent('is:issue in:title ご意見')}`;
+const ERR={limit:'受け付けの回数の上限に達しました。時間をおいて送ってください。',toolong:'内容が長すぎます。短くしてください。',busy:'混み合っています。少し待って送り直してください。'};
+$('#fbSend').onclick=async()=>{
+  if(sending||!RELAY||!text()||!$('#fbOk').checked)return;
+  sending=true;gate();say('送信しています…');
+  const sent=id,ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
+  for(const e of ['#fbText','#fbKind','#fbEnv'])$(e).disabled=true;
+  let r=null;
+  try{
+    // 中継が受け取れる形（事前確認の要らない text/plain）で送る。Cookieは送らない
+    const res=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'hph-feedback',id:sent,kind:$('#fbKind').value,text:text(),env:env()}),credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});
+    r=await res.json();
+  }catch(e){}
+  clearTimeout(timer);sending=false;
+  for(const e of ['#fbText','#fbKind','#fbEnv'])$(e).disabled=false;
+  if(r?.ok){$('#fbText').value='';changed();say('送信しました。ありがとうございました。')}
+  else{gate();say(r?ERR[r.error]||'保存できませんでした。書いた内容は残っています。時間をおいて送り直してください。':'送信できたか確認できません。書いた内容は残っています。内容を変えずに送り直せば、二重には保存されません。')}
+};
+$('#fbSave').onclick=()=>download(`HPH意見_${today()}.txt`,asFile(),'text/plain','#fbMsg');
+$('#fbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(asFile());say('コピーしました。')}catch(e){$('#fbPreview').select();say('自動でコピーできません。選択された文字を手動でコピーしてください。')}};
+$('#fbClear').onclick=async()=>{if(sending||!$('#fbText').value||!await ask('書いた内容を消します。','消す'))return;$('#fbText').value='';changed()};
 })();

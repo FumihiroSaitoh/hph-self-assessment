@@ -147,19 +147,19 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <main id="fb" hidden>
 <button id="closeFb" type="button">← 戻る</button>
 <h2>ご意見・ご要望</h2>
-<p class="small">使い勝手、希望、困ったことなど、自由に書いてください。評価をしていなくても送れます。</p>
-<p class="note"><b>送った意見は、インターネットで公開されます。</b>投稿した人のGitHubアカウント名も表示されます。患者・利用者・職員などの個人情報は書かないでください。</p>
+<p class="small">使い勝手、希望、困ったことなど、自由に書いてください。<b>無記名で、アカウントやログインは要りません。</b>評価をしていなくても送れます。</p>
+<p class="note"><b>送った意見は、インターネットで公開されます。</b>氏名などは添えませんが、本文に書いた内容はそのまま公開されます。患者・利用者・職員などの個人情報や、自分が分かる内容は書かないでください。保存した日時も公開されます。中継と保存先のサービス側に残る通信の記録は、このツールでは管理できません。</p>
+<p id="fbNotReady" class="warn small">送信は準備中です。今は、テキストの書き出しかコピーを使ってください。</p>
 <label class="f">種類<select id="fbKind"><option>使い勝手</option><option>希望・要望</option><option>不具合</option><option>その他</option></select></label>
 <label class="f">内容<textarea id="fbText" rows="10" maxlength="5000"></textarea></label>
 <p class="small">書きかけの内容は、この端末に保存されます。</p>
-<label class="chk"><input type="checkbox" id="fbEnv" checked>アプリの版と端末の種類を添える（不具合の確認に使います）</label>
-<label class="f">公開される内容<textarea id="fbPreview" rows="6" readonly></textarea></label>
+<label class="chk"><input type="checkbox" id="fbEnv">アプリの版と端末の種類を添える（不具合の確認に役立ちます）</label>
+<label class="f">送る内容<textarea id="fbPreview" rows="6" readonly></textarea></label>
 <label class="chk"><input type="checkbox" id="fbOk">公開されることを理解し、個人情報がないことを確認しました</label>
-<p id="fbHow" class="small"></p>
-<div class="act"><button id="fbCopy" type="button">内容をコピー</button><a id="fbLink" class="btn" target="_blank" rel="noopener noreferrer">GitHubの投稿画面を開く ↗</a></div>
+<div class="act"><button id="fbSend" type="button">無記名で送信する</button></div>
 <p id="fbMsg" role="status" class="warn small"></p>
-<p class="small">投稿にはGitHubの無料アカウントでのログインが必要です。投稿画面で「Create」を押すと送られます。アカウントがない場合は、内容をコピーして、組織の担当者などに渡してください。<br><a id="fbList" target="_blank" rel="noopener noreferrer">これまでに投稿された意見を見る ↗</a></p>
-<div class="act"><button id="fbClear" type="button">書いた内容を消す</button></div>
+<div class="act"><button id="fbSave" type="button">テキストファイルに書き出す</button><button id="fbCopy" type="button">内容をコピー</button><button id="fbClear" type="button">書いた内容を消す</button></div>
+<p class="small" id="fbListBox"><a id="fbList" target="_blank" rel="noopener noreferrer">これまでに届いた意見を見る ↗</a></p>
 </main>
 <main id="ai" hidden>
 <button id="closeAi" type="button">← 履歴に戻る</button>
@@ -817,5 +817,6 @@ if(!canStore)save();
 loadRoster();
 </script>
 <script src="share.js"></script>
+<script src="feedback-config.js"></script>
 <script src="feedback.js"></script>
 <script src="pwa.js"></script></body></html>
