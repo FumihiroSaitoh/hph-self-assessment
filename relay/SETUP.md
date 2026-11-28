@@ -17,7 +17,7 @@
 4. 「Resource owner」は自分（FumihiroSaitoh）にします。
 5. 「Expiration」で有効期限を選びます。**期限の日を予定表に入れてください。** 期限が切れると意見を保存できなくなります。
 6. 「Repository access」で「Only select repositories」を選び、**`hph-feedback` だけ**を指定します。
-7. 「Permissions」の「Add permissions」を押し、一覧から「**Contents**」を選びます。この一覧には「Read and write」は出ません。
+7. 「Permissions」の左上で「**Repositories**」タブを選んでから「Add permissions」を押し、一覧から「**Contents**」を選びます。一覧の見出しが「Select account permissions」の場合は「Account」タブになっていて、Contents は出ません。この一覧には「Read and write」は出ません。
 8. 一覧を閉じ、追加された「Contents」の行の「Access: Read-only」を押して「**Read and write**」に変えます。他は追加しません（Metadata は自動で付きます）。
 9. 「Generate token」を押し、表示された鍵をコピーします。この画面を離れると再表示できません。
 
