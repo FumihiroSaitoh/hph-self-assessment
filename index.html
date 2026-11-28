@@ -39,9 +39,12 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <header>
 <h1>HPH（ヘルスプロモーションを推進する病院・ヘルスサービス）<br>2020年基準実施のための自己評価ツール</h1>
 <label class="f">評価単位<select id="unit"><option>事業所</option><option>個人</option></select></label>
-<label class="f">組織・事業所名<input id="org"></label>
+<label class="f">施設・事業所<select id="fid"></select></label>
+<label class="f" id="pidRow">個人ID<select id="pid"></select></label>
+<div class="act hbar"><button id="openReg" type="button">施設・個人の登録と管理</button></div>
+<p id="legacy" class="warn" style="font-size:.85rem"></p>
 <label class="f">評価日<input id="date" type="date"></label>
-<label class="f">評価者（個人の場合は必須。毎回同じ氏名・IDを入力）<input id="who"></label>
+<label class="f" id="whoRow">評価者<input id="who"></label>
 <div id="banner" hidden><span id="bannerText"></span> <button id="carry" type="button">前回値を引き継ぐ</button></div>
 <div class="act hbar"><button id="commit" type="button">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・バックアップ</button></div>
 <p id="state" style="font-size:.85rem"></p>
@@ -50,15 +53,32 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <main id="hist" hidden>
 <button id="closeHist" type="button">← 入力画面に戻る</button>
 <h2>履歴</h2><label class="f">対象<select id="subject"></select></label>
+<div class="act"><button id="sBackup" type="button">この対象のバックアップを書き出す</button><button id="sCsv" type="button">この対象の全履歴CSV</button></div>
 <div class="act"><button id="startNew" type="button">この対象の新しい評価を始める（前回値を引き継ぐ）</button><button id="blank" type="button">白紙の評価を始める</button></div>
 <div id="records"></div>
 <h2>差分</h2><label class="f">比較元（前）<select id="from"></select></label><label class="f">比較先（後）<select id="to"></select></label>
 <div id="diff"></div>
 <h2>バックアップ・解析用データ</h2>
-<p style="font-size:.85rem">記録はこの端末のこのブラウザだけに保存されます。ブラウザのデータを消すと失われるため、記録を保存するたびにバックアップしてください。バックアップには氏名や記述内容が含まれます。</p>
-<div class="act"><button id="backup" type="button">バックアップを書き出す</button><button id="allcsv" type="button">全履歴をCSVで保存</button></div>
+<p style="font-size:.85rem">記録はこの端末のこのブラウザだけに保存されます。ブラウザのデータを消すと失われるため、記録を保存するたびにバックアップしてください。バックアップには施設名、ID、評価者名、記述内容が含まれます。この画面にログインや閲覧制限はありません。</p>
+<div class="act"><button id="backup" type="button">全対象のバックアップを書き出す</button><button id="allcsv" type="button">全履歴をCSVで保存</button></div>
 <label class="f">バックアップを読み込む（今ある記録は残し、ない記録だけ追加）<input type="file" id="restore" accept=".json,application/json"></label>
 <p id="hmsg" role="status"></p>
+</main>
+<main id="reg" hidden>
+<button id="closeReg" type="button">← 入力画面に戻る</button>
+<p id="rmsg" role="status" class="warn"></p>
+<p style="font-size:.85rem">IDは半角の英数字・ハイフン・アンダーバーで2〜32文字です。複数の端末で同じ対象を扱うときは、<b>同じIDを入力</b>してください。別々に「自動作成」すると別の対象になります。IDは後から変更できません。</p>
+<h2>施設・事業所を登録</h2>
+<label class="f">施設ID<input id="newFid" autocapitalize="characters"></label><button id="genF" type="button">自動作成</button>
+<label class="f">施設・事業所名<input id="newFname"></label>
+<div class="act"><button id="addF" type="button">施設を登録</button></div>
+<h2>個人を登録</h2>
+<p style="font-size:.85rem">氏名や職員番号など、本人が分かる文字は使わないでください。氏名との対応表が必要な場合は、このツールの外で別に管理してください。</p>
+<label class="f">所属する施設<select id="newPfid"></select></label>
+<label class="f">個人ID<input id="newPid" autocapitalize="characters"></label><button id="genP" type="button">自動作成</button>
+<div class="act"><button id="addP" type="button">個人を登録</button></div>
+<h2>登録一覧</h2><div id="regList"></div>
+<h2>以前の形式の記録の割り当て</h2><div id="assign"></div>
 </main>
 <main id="main"></main>
 <footer>
@@ -117,14 +137,13 @@ function render(){
   sec.append(nav);$('#main').append(sec)
  });
  st.f.date??=today();st.f.unit??='事業所';
- for(const k of ['unit','org','date','who']){const e=$('#'+k);e.value=st.f[k]??'';e.oninput=()=>{st.f[k]=e.value;changed()}}
- show(cur);progress();status()
+ syncForm();show(cur);progress();status()
 }
 $('#next').onclick=()=>{const t=items.find(i=>!st.r[i.id]||st.c[i.id]);if(!t){$('#msg').textContent='全項目が回答・確認済みです。';$('#msg').scrollIntoView();return}show(t.ci);document.getElementById('i'+t.id).scrollIntoView()};
 function csvText(list){
  const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
- const rows=[['記録ID','保存日時','版','評価単位','組織・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
- for(const x of list){const base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.f.unit||'事業所',x.f.org||'',x.f.date||'',x.f.who||''];
+ const rows=[['記録ID','保存日時','版','評価単位','施設ID','個人ID','組織・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
+ for(const x of list){const base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.f.unit||'事業所',x.f.fid||'',x.f.pid||'',x.f.org||'',x.f.date||'',x.f.who||''];
   DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
    s.items.forEach(i=>{const v=x.r[i.id];rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,v==='NA'?'該当なし':v||'',!v?'':x.c[i.id]?'前回値のまま':'確認済み',''])});
    rows.push([...base,'備考',s.id,cn,sn,'','','',!x.n[s.id]?'':x.cn[s.id]?'前回値のまま':'確認済み',x.n[s.id]||''])}))}
@@ -149,17 +168,22 @@ function writeHist(a){try{localStorage.setItem(HKEY,JSON.stringify(a));return tr
 function isObj(o){return !!o&&typeof o==='object'&&!Array.isArray(o)}
 function validRec(x){
  return isObj(x)&&typeof x.id==='string'&&!!x.id&&typeof x.savedAt==='string'&&x.ver===VER&&isObj(x.f)&&isObj(x.r)&&isObj(x.n)&&isObj(x.c)&&isObj(x.cn)
-  &&['unit','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)
+  &&['unit','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)&&['fid','pid'].every(k=>x.f[k]===undefined||typeof x.f[k]==='string')
   &&Object.values(x.r).every(v=>/^([1-9]|10|NA)$/.test(v)&&typeof v==='string')&&Object.values(x.n).every(v=>typeof v==='string')
 }
 function getRec(id){return id?(readHist()||[]).find(x=>x.id===id):null}
 function label(v){return v==='NA'?'該当なし':v||'未回答'}
 const norm=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ');
-const skey=f=>JSON.stringify([f.unit||'事業所',norm(f.org),f.unit==='個人'?norm(f.who):'']);
-const sname=f=>`${f.unit}：${f.org}${f.unit==='個人'?' / '+f.who:''}`;
+const skey=f=>f.fid?JSON.stringify([f.unit||'事業所','id',f.fid,f.unit==='個人'?f.pid||'':'']):JSON.stringify([f.unit||'事業所',norm(f.org),f.unit==='個人'?norm(f.who):'']);
+const complete=f=>!!f.fid&&(f.unit!=='個人'||!!f.pid);
+function sname(f){
+ if(!f.fid)return `【以前の形式】${f.unit}：${f.org}${f.unit==='個人'?' / '+f.who:''}`;
+ const n=(readReg()?.facilities.find(x=>x.id===f.fid)?.name)||f.org;
+ return f.unit==='個人'?`個人：${f.pid}／${n}（${f.fid}）`:`事業所：${n}（${f.fid}）`
+}
 const order=(a,b)=>a.f.date.localeCompare(b.f.date)||a.savedAt.localeCompare(b.savedAt);
-const recName=x=>x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}　${x.f.who||'評価者未記入'}（保存 ${new Date(x.savedAt).toLocaleString('ja-JP')}）`;
-const snapshot=()=>JSON.stringify([['unit','org','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort()]);
+const recName=x=>x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}　${x.f.unit==='個人'&&x.f.fid?'個人評価':x.f.who||'評価者未記入'}（保存 ${new Date(x.savedAt).toLocaleString('ja-JP')}）`;
+const snapshot=()=>JSON.stringify([['unit','fid','pid','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort()]);
 const hasInput=()=>Object.keys(st.r).length>0||Object.values(st.n).some(v=>v);
 const unsaved=()=>hasInput()&&st.saved!==snapshot();
 function changed(){save();status()}
@@ -167,7 +191,7 @@ function status(){
  const h=readHist();
  $('#state').textContent=h===null?'保存済みの履歴データを読み取れません。上書きを防ぐため、記録の保存を停止しています。':!hasInput()?'':unsaved()?'入力中（この内容はまだ履歴に記録していません）':st.savedId?'この内容は履歴に記録済みです。':'前回値を引き継いだ状態です（今回の評価はまだ記録していません）。';
  const last=latest(skey(st.f),h||[]);
- const showB=!!(last&&norm(st.f.org)&&!hasInput()&&!st.base);
+ const showB=!!(last&&complete(st.f)&&!hasInput()&&!st.base);
  $('#banner').hidden=!showB;if(showB)$('#bannerText').textContent=`同じ対象の前回記録（${last.f.date}）があります。`;
 }
 function latest(k,h){return h.filter(x=>skey(x.f)===k).sort(order).pop()}
@@ -179,7 +203,7 @@ function twice(btn,warn,fn){
 }
 const confirmIf=(cond,btn,warn,fn)=>cond||btn.dataset.armed?twice(btn,warn,fn):fn();
 function carryFrom(x){
- const who=st.f.who&&skey(st.f)===skey(x.f)?st.f.who:x.f.who;
+ const who=x.f.unit==='個人'?'':st.f.who&&skey(st.f)===skey(x.f)?st.f.who:x.f.who;
  st=fresh();st.f={...x.f,who,date:today()};st.r={...x.r};st.n={...x.n};st.base=x.id;
  for(const k in st.r)st.c[k]=true;for(const k in st.n)if(st.n[k])st.cn[k]=true;
  st.saved=snapshot();cur=0;closeHist();render();save();
@@ -188,27 +212,31 @@ function carryFrom(x){
 $('#carry').onclick=()=>{const x=latest(skey(st.f),readHist()||[]);if(x)carryFrom(x)};
 $('#commit').onclick=e=>{
  const b=e.target,say=t=>$('#state').textContent=t;
- if(!norm(st.f.org))return say('組織・事業所名を入力してください。');
- if(st.f.unit==='個人'&&!norm(st.f.who))return say('個人の評価では、評価者の氏名またはIDを入力してください。');
+ const reg=readReg();if(!reg)return say('施設・個人の登録データを読み取れないため、記録できません。');
+ if(!registered(reg,st.f))return say('登録済みの施設・事業所（個人評価では個人IDも）を選んでください。');
  if(!st.f.date)return say('評価日を入力してください。');
  if(!hasInput())return say('評価がまだ入力されていません。');
  const h=readHist();if(h===null)return status();
  if(st.saved===snapshot()&&h.some(x=>x.id===st.savedId))return say('同じ内容は記録済みです。');
  const miss=items.filter(i=>!st.r[i.id]).length,un=items.filter(i=>st.c[i.id]).length+Object.keys(st.cn).length;
  const src=getRec(st.base),other=!!src&&skey(src.f)!==skey(st.f);
- confirmIf(miss+un>0||other,b,(other?'引き継ぎ元と対象が違います。':'')+`未回答${miss}・未確認${un}。もう一度押すと記録`,()=>{
+ const target=sname(st.f),key=skey(st.f);
+ if(b.dataset.armed&&b.dataset.key!==key){clearTimeout(+b.dataset.armed);delete b.dataset.armed;b.textContent=b.dataset.label}
+ b.dataset.key=key;
+ twice(b,(other?'引き継ぎ元と対象が違います。':'')+`${target} に記録（未回答${miss}・未確認${un}）。もう一度押す`,()=>{
+  if(skey(st.f)!==key)return say('対象が変わったため、記録を中止しました。');
   const now=readHist();if(now===null)return status();
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,f:{unit:st.f.unit,org:st.f.org||'',date:st.f.date,who:st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
+  const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,f:{unit:st.f.unit,fid:st.f.fid,pid:st.f.unit==='個人'?st.f.pid:'',org:readReg().facilities.find(x=>x.id===st.f.fid).name,date:st.f.date,who:st.f.unit==='個人'?'':st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
   if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
   st.saved=snapshot();st.savedId=id;save();status();say('履歴に記録しました。「履歴・差分・バックアップ」からバックアップしてください。')
  })
 };
 // ---- 履歴画面 ----
-const formEls=()=>[document.querySelector('nav'),$('#main'),document.querySelector('footer'),...document.querySelectorAll('header label,header .hbar,#state,#banner')];
+const formEls=()=>[document.querySelector('nav'),$('#main'),document.querySelector('footer'),...document.querySelectorAll('header label,header .hbar,#state,#banner,#legacy')];
 let selKey='';
 function openHist(){formEls().forEach(e=>e.hidden=true);$('#hist').hidden=false;$('#hmsg').textContent='';selKey=skey(st.f);drawHist();window.scrollTo(0,0)}
-function closeHist(){$('#hist').hidden=true;formEls().forEach(e=>e.hidden=false);status()}
+function closeHist(){$('#hist').hidden=$('#reg').hidden=true;formEls().forEach(e=>e.hidden=false);syncForm();status()}
 $('#openHist').onclick=openHist;$('#closeHist').onclick=closeHist;
 function drawHist(){
  const h=readHist(),sel=$('#subject');sel.textContent='';$('#records').textContent='';
@@ -218,7 +246,10 @@ function drawHist(){
  for(const[k,v]of keys)sel.append(el('option',{value:k,textContent:v}));
  sel.value=selKey;sel.onchange=()=>{selKey=sel.value;drawHist()};
  const list=(h||[]).filter(x=>skey(x.f)===selKey).sort(order);
- $('#startNew').disabled=!list.length;
+ const legacy=!!list.length&&!list[0].f.fid;
+ $('#startNew').disabled=!list.length||legacy;
+ $('#sBackup').disabled=$('#sCsv').disabled=!list.length;
+ if(legacy)$('#records').append(el('p',{className:'warn',textContent:'前回値を引き継ぐには、「施設・個人の登録と管理」で登録済みの対象に割り当ててください。'}));
  if(!list.length)$('#records').append(el('p',{textContent:'記録はまだありません。'}));
  list.slice().reverse().forEach(x=>{
   const del=el('button',{type:'button',textContent:'この記録を削除'});
@@ -256,19 +287,115 @@ function drawDiff(cmp){
 }
 $('#startNew').onclick=e=>{const x=latest(selKey,readHist()||[]);if(x)confirmIf(unsaved(),e.target,'未記録の入力は消えます。もう一度押すと開始',()=>carryFrom(x))};
 $('#blank').onclick=e=>confirmIf(unsaved(),e.target,'未記録の入力は消えます。もう一度押すと開始',()=>{st=fresh();cur=0;closeHist();render();save();window.scrollTo(0,0)});
-$('#backup').onclick=()=>{const h=readHist();if(h===null)return;download(`HPH自己評価_バックアップ_${today()}.json`,JSON.stringify({app:'hph2020-self-assessment',ver:VER,records:h,draft:st}),'application/json','#hmsg')};
+function exportBackup(name,records,subjects,extra){download(name,JSON.stringify({app:'hph2020-self-assessment',ver:VER,subjects,records,...extra}),'application/json','#hmsg')}
+$('#backup').onclick=()=>{const h=readHist(),g=readReg();if(!h||!g){$('#hmsg').textContent='保存データを読み取れないため、書き出せません。';return}exportBackup(`HPH自己評価_全対象バックアップ_${today()}.json`,h,g,{draft:st})};
+const subjectRecs=()=>(readHist()||[]).filter(x=>skey(x.f)===selKey).sort(order);
+$('#sBackup').onclick=()=>{
+ const list=subjectRecs(),g=readReg();if(!list.length||!g)return;const f=list[0].f;
+ const sub={facilities:g.facilities.filter(x=>x.id===f.fid),persons:f.unit==='個人'?g.persons.filter(x=>x.fid===f.fid&&x.id===f.pid):[]};
+ exportBackup(`HPH自己評価_${f.fid||'旧形式'}${f.unit==='個人'&&f.pid?'_'+f.pid:''}_${today()}.json`,list,sub)
+};
+$('#sCsv').onclick=()=>{const list=subjectRecs();if(list.length)download(`HPH自己評価_対象別履歴_${today()}.csv`,csvText(list),'text/csv','#hmsg')};
 $('#allcsv').onclick=()=>{const h=readHist();if(!h||!h.length){$('#hmsg').textContent='保存済みの記録がありません。';return}download(`HPH自己評価_全履歴_${today()}.csv`,csvText(h.slice().sort(order)),'text/csv','#hmsg')};
 $('#restore').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;let msg;
  try{
   const d=JSON.parse(await f.text());
   if(d.app!=='hph2020-self-assessment'||!Array.isArray(d.records)||!d.records.every(validRec))throw 0;
-  const h=readHist();if(h===null)throw 0;
+  const sub=d.subjects??{facilities:[],persons:[]};if(!validReg(sub))throw 0;
+  const h=readHist(),g=readReg();if(h===null||!g)throw 0;
+  const next=JSON.parse(JSON.stringify(g)),clash=new Set();
+  const addF=(id,name)=>{const cur=next.facilities.find(x=>x.id===id);if(!cur)next.facilities.push({id,name});else if(norm(cur.name)!==norm(name))clash.add(`${id}（この端末「${cur.name}」／ファイル「${name}」）`)};
+  const addP=(fid,id)=>{if(!next.persons.some(x=>x.fid===fid&&x.id===id))next.persons.push({fid,id})};
+  sub.facilities.forEach(x=>addF(x.id,x.name));sub.persons.forEach(x=>addP(x.fid,x.id));
+  // 登録情報にないIDを記録だけが持つ場合は、記録から登録を補う
+  for(const x of d.records){if(!x.f.fid)continue;if(!next.facilities.some(y=>y.id===x.f.fid))addF(x.f.fid,x.f.org);if(x.f.unit==='個人')addP(x.f.fid,x.f.pid||'')}
   const ids=new Set(h.map(x=>x.id)),add=d.records.filter(x=>!ids.has(x.id)&&ids.add(x.id));
-  msg=writeHist([...h,...add])?`${add.length}件を追加しました（重複 ${d.records.length-add.length}件）。入力中の内容は変更していません。`:'保存できませんでした。';
+  if(clash.size)msg=`読み込みを中止しました。同じ施設IDで名称が違います：${[...clash].join('、')}。同じ施設なら、この端末の登録名をファイル側に合わせてから読み込んでください。別の施設なら、混ざるため読み込まないでください。`;
+  else if(!validReg(next))throw 0;
+  else if(!writeReg(next))msg='保存できませんでした。';
+  else if(!writeHist([...h,...add])){writeReg(g);msg='保存できませんでした。'}
+  else msg=`${add.length}件を追加しました（重複 ${d.records.length-add.length}件）。入力中の内容は変更していません。`;
  }catch(x){msg='読み込めませんでした。このツールで書き出したバックアップか確認してください。記録は変更していません。'}
  e.target.value='';drawHist();$('#hmsg').textContent=msg
 };
+
+// ---- 施設・個人の登録 ----
+const RKEY='hph2020-subjects-v1',IDRE=/^[A-Z0-9_-]{2,32}$/;
+const normId=v=>String(v||'').normalize('NFKC').trim().toUpperCase();
+function validReg(g){
+ if(!isObj(g)||!Array.isArray(g.facilities)||!Array.isArray(g.persons))return false;
+ const okId=v=>typeof v==='string'&&IDRE.test(v);
+ return g.facilities.every(x=>isObj(x)&&okId(x.id)&&typeof x.name==='string'&&!!x.name)&&g.persons.every(x=>isObj(x)&&okId(x.id)&&okId(x.fid)&&g.facilities.some(y=>y.id===x.fid))
+}
+function readReg(){try{const t=localStorage.getItem(RKEY);if(!t)return{facilities:[],persons:[]};const g=JSON.parse(t);return validReg(g)?g:null}catch(e){return null}}
+function writeReg(g){try{localStorage.setItem(RKEY,JSON.stringify(g));return true}catch(e){return false}}
+const registered=(g,f)=>g.facilities.some(x=>x.id===f.fid)&&(f.unit!=='個人'||g.persons.some(x=>x.fid===f.fid&&x.id===f.pid));
+function options(sel,list,value,blank){
+ sel.textContent='';sel.append(el('option',{value:'',textContent:blank}),...list.map(([v,t])=>el('option',{value:v,textContent:t})));
+ sel.value=list.some(x=>x[0]===value)?value:''
+}
+function syncForm(){
+ const g=readReg()||{facilities:[],persons:[]},f=st.f,ind=f.unit==='個人';
+ $('#unit').value=f.unit;$('#date').value=f.date||'';$('#who').value=f.who||'';
+ options($('#fid'),g.facilities.map(x=>[x.id,`${x.name}（${x.id}）`]),f.fid,g.facilities.length?'選んでください':'先に登録してください');
+ options($('#pid'),g.persons.filter(x=>x.fid===f.fid).map(x=>[x.id,x.id]),f.pid,'選んでください');
+ $('#pidRow').hidden=!ind;$('#whoRow').hidden=ind;
+ $('#legacy').textContent=!f.fid&&f.org?`以前の入力：${f.org}。施設を登録して選んでください（入力した評価は残ります）。`:'';
+}
+for(const k of ['unit','fid','pid','date','who'])$('#'+k)[['date','who'].includes(k)?'oninput':'onchange']=e=>{
+ st.f[k]=e.target.value;
+ if(k==='fid'){st.f.pid='';st.f.org=readReg()?.facilities.find(x=>x.id===st.f.fid)?.name||''}
+ if(['unit','fid','pid'].includes(k)){syncForm();$('#msg').textContent=''}
+ changed();
+ if(hasInput()&&['unit','fid','pid'].includes(k))$('#state').textContent='入力中の内容を残したまま対象を変えました。この対象の評価で間違いないか確認してください。';
+};
+const rsay=t=>$('#rmsg').textContent=t;
+function newId(prefix){const a=new Uint8Array(6),c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';crypto.getRandomValues(a);return prefix+'-'+[...a].map(n=>c[n%32]).join('')}
+$('#genF').onclick=()=>$('#newFid').value=newId('F');
+$('#genP').onclick=()=>$('#newPid').value=newId('P');
+function saveReg(g,msg){const ok=writeReg(g);drawReg();rsay(ok?msg:'保存できませんでした。');$('#rmsg').scrollIntoView({block:'nearest'});return ok}
+$('#addF').onclick=()=>{
+ const g=readReg(),id=normId($('#newFid').value),name=$('#newFname').value.trim();if(!g)return rsay('登録データを読み取れません。');
+ const fail=!IDRE.test(id)?'施設IDの形式を確認してください。':!name?'施設・事業所名を入力してください。':g.facilities.some(x=>x.id===id)?'この施設IDは登録済みです。':g.facilities.some(x=>norm(x.name)===norm(name))?'同じ名称の施設が登録済みです。区別できる名称にしてください。':'';
+ if(fail){rsay(fail);return $('#rmsg').scrollIntoView({block:'nearest'})}
+ g.facilities.push({id,name});if(saveReg(g,`施設 ${id} を登録しました。`)){$('#newFid').value=$('#newFname').value=''}
+};
+$('#addP').onclick=()=>{
+ const g=readReg(),id=normId($('#newPid').value),fid=$('#newPfid').value;if(!g)return rsay('登録データを読み取れません。');
+ const fail=!fid?'所属する施設を選んでください。':!IDRE.test(id)?'個人IDの形式を確認してください。':g.persons.some(x=>x.fid===fid&&x.id===id)?'この施設では、その個人IDは登録済みです。':'';
+ if(fail){rsay(fail);return $('#rmsg').scrollIntoView({block:'nearest'})}
+ g.persons.push({fid,id});if(saveReg(g,`個人ID ${id} を登録しました。`))$('#newPid').value=''
+};
+function drawReg(){
+ const g=readReg(),h=readHist(),list=$('#regList'),as=$('#assign');list.textContent=as.textContent='';
+ if(!g||!h){rsay('保存データを読み取れません。上書きを防ぐため、操作を停止しています。');return}
+ options($('#newPfid'),g.facilities.map(x=>[x.id,`${x.name}（${x.id}）`]),$('#newPfid').value,'選んでください');
+ const inUse=(fid,pid)=>[...h,st].some(x=>x.f.fid===fid&&(pid===undefined||x.f.pid===pid));
+ const remover=(label,used,fn)=>{const b=el('button',{type:'button',textContent:label});b.onclick=()=>{if(used)return rsay('記録または入力中の評価で使っているため、削除できません。');twice(b,'もう一度押すと削除',fn)};return b};
+ for(const fc of g.facilities){
+  const name=el('input',{value:fc.name,ariaLabel:'施設名 '+fc.id}),ren=el('button',{type:'button',textContent:'名称を変更'});
+  ren.onclick=()=>{const v=name.value.trim(),n=readReg();if(!v||n.facilities.some(x=>x.id!==fc.id&&norm(x.name)===norm(v)))return rsay('空欄や、他の施設と同じ名称にはできません。');n.facilities.find(x=>x.id===fc.id).name=v;if(st.f.fid===fc.id){st.f.org=v;save()}saveReg(n,'名称を変更しました（過去の記録のIDは変わりません）。')};
+  const card=el('div',{className:'card'},el('b',{textContent:fc.id}),name,el('div',{className:'act'},ren,remover('施設の登録を削除',inUse(fc.id),()=>{const n=readReg();n.facilities=n.facilities.filter(x=>x.id!==fc.id);n.persons=n.persons.filter(x=>x.fid!==fc.id);saveReg(n,'削除しました。')})));
+  for(const ps of g.persons.filter(x=>x.fid===fc.id))card.append(el('div',{className:'act'},el('span',{textContent:`個人ID：${ps.id}`}),remover('削除',inUse(fc.id,ps.id),()=>{const n=readReg();n.persons=n.persons.filter(x=>!(x.fid===fc.id&&x.id===ps.id));saveReg(n,'削除しました。')})));
+  list.append(card)
+ }
+ if(!g.facilities.length)list.append(el('p',{textContent:'登録はまだありません。'}));
+ const old=new Map(h.filter(x=>!x.f.fid).map(x=>[skey(x.f),x.f]));
+ if(!old.size)as.append(el('p',{textContent:'割り当てが必要な記録はありません。'}));
+ for(const[k,f]of old){
+  const sel=el('select',{ariaLabel:'割り当て先'}),ind=f.unit==='個人';
+  options(sel,ind?g.persons.map(p=>[p.fid+'|'+p.id,`${p.id}／${g.facilities.find(x=>x.id===p.fid).name}`]):g.facilities.map(x=>[x.id,`${x.name}（${x.id}）`]),'','割り当て先を選んでください');
+  const n=h.filter(x=>!x.f.fid&&skey(x.f)===k).length,b=el('button',{type:'button',textContent:`${n}件を割り当てる`});
+  b.onclick=()=>{if(!sel.value)return rsay('割り当て先を選んでください。');const target=sel.value;twice(b,'元に戻せません。もう一度押すと割り当て',()=>{
+   const[fid,pid='']=target.split('|'),now=readHist(),nm=readReg().facilities.find(x=>x.id===fid).name;
+   for(const x of now)if(!x.f.fid&&skey(x.f)===k)x.f={...x.f,fid,pid,org:nm,who:ind?'':x.f.who};
+   const ok=writeHist(now);drawReg();rsay(ok?'割り当てました。':'保存できませんでした。')})};
+  as.append(el('div',{className:'card'},el('div',{textContent:sname(f)+(ind?'（割り当てると氏名欄は記録から消えます。記述欄は変わりません）':'')}),sel,el('div',{className:'act'},b)))
+ }
+}
+$('#openReg').onclick=()=>{formEls().forEach(e=>e.hidden=true);$('#reg').hidden=false;rsay('');drawReg();window.scrollTo(0,0)};
+$('#closeReg').onclick=()=>{closeHist();window.scrollTo(0,0)};
 
 render();
 if(!canStore)save();
