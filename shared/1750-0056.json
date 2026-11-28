@@ -1,0 +1,21 @@
+{
+ "app": "hph-shared",
+ "format": 1,
+ "member": "1750-0056",
+ "units": [
+  {
+   "id": "1750-0056-00-L-TBY3M4P4RD",
+   "parent": "1750-0056-00",
+   "name": "蔵前協立診療所",
+   "status": "active",
+   "created": "2026-11-28T16:00:00.777Z",
+   "updated": "2026-11-28T16:00:00.777Z",
+   "by": "FumihiroSaitoh",
+   "issue": 1
+  }
+ ],
+ "aliases": {},
+ "records": [],
+ "ai": [],
+ "removed": []
+}
