@@ -36,7 +36,7 @@ button[aria-pressed=true]{background:var(--ac);color:var(--bg);border-color:var(
 .prev{font-size:.85rem;margin-top:6px}.warn{font-weight:700;color:var(--sub)}
 .card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
 #banner{border:2px solid var(--ac);border-radius:8px;padding:10px;margin-top:8px}
-#hist li{margin:3px 0}
+#hist li{margin:3px 0}#guide{border:1px solid var(--line);border-radius:8px;padding:6px 10px}#guide h4{color:var(--ac);margin:14px 0 4px;border-bottom:1px solid var(--line)}#guide ol,#guide ul{padding-left:1.4em;margin:4px 0}#guide li{margin:3px 0}
 dialog{max-width:min(92vw,420px);border:2px solid var(--ac);border-radius:10px;background:var(--bg);color:var(--fg);padding:16px}dialog::backdrop{background:rgba(0,0,0,.5)}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;margin:6px 0}.chk input{width:auto;margin-top:5px}
 .small{font-size:.85rem}.note{font-size:.85rem;border-left:4px solid var(--ac);background:var(--soft);padding:6px 8px;margin:8px 0}
@@ -57,8 +57,29 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div id="update" class="note hbar" role="status" hidden>新しい版があります。入力中の内容を残して更新します。<button id="updateBtn" type="button">更新する</button></div>
 <p id="rosterInfo" class="small" role="status">名簿を読み込んでいます…</p>
 <p class="note" id="pubNote"><b>個人情報は入力しないでください。</b>「共有する」で送った内容は、記述欄やAIの回答も含めてすべてインターネットで公開されます。患者・利用者・職員などの氏名や、個人が分かる出来事は書かないでください。</p>
-<div class="act hbar"><button id="syncBtn" type="button">共有データを読み込む</button><button id="openShare" type="button">共有する</button></div>
+<div class="act hbar"><button id="syncBtn" type="button">共有データを読み込む</button><button id="openShare" type="button">共有する</button><button id="openFb" type="button">ご意見・ご要望</button></div>
 <p id="syncInfo" class="small hbar" role="status"></p>
+<details id="guide" class="small hbar"><summary><b>使い方：-00の組織に事業所を追加する手順</b></summary>
+<p>-00は、法人・グループ全体を表す番号です。事業所を追加すると、他の端末でも選んで評価できるようになります。<b>追加する事業所名は公開されます。</b>共有した事業所を削除する手順はないため、試しの架空の名前は送らないでください。</p>
+<p><b>始める前に</b></p>
+<ul><li>インターネットに接続します。</li><li>送るには、GitHubの無料アカウントが必要です（読み込むだけなら不要）。</li><li>事業所を追加して公開してよいことを、組織内で確認します。</li><li>「新しい版があります」と表示されたら「更新する」を押します。</li></ul>
+<h4>画面1　最初の画面：組織を選ぶ</h4>
+<ol><li>「評価単位」は「事業所」のままにします。</li><li>「名簿の絞り込み」に、法人名の一部か会員番号を入れます。</li><li>「法人・事業所」の欄を押し、末尾が<b>-00</b>の自分の組織を選びます。「└」で始まる行は、追加済みの事業所です。同じ名前があれば、追加せずにそれを選びます。</li><li>選ぶと、欄の下に「この組織の事業所を登録・管理する」が出ます。<b>出ない場合は、-00以外を選んでいます。</b>一覧に-00がない組織には追加できません。名簿の管理者に相談してください。</li></ol>
+<h4>画面2　同じ画面：事業所を登録する</h4>
+<ol><li>「この組織の事業所を登録・管理する」を押して開きます。</li><li>「事業所名」の欄に、正式な名称を入れます（80文字まで。個人の氏名は入れません）。</li><li>「新しく登録する」を押します。</li><li>「「（事業所名）」を登録して選びました。」と表示され、「法人・事業所」の欄がその事業所になります。上の方のボタンは「共有する（未共有○件）」に変わります。</li></ol>
+<p>この時点では、この端末にだけ登録されています。名前を間違えた場合は、送る前に「選択中の誤登録を削除」を押して、登録し直します。</p>
+<h4>画面3　「共有する」の画面：送る内容を確認する</h4>
+<ol><li>画面の上の方の「共有する（未共有○件）」を押します。</li><li>「組織」の欄で、自分の組織を選びます。</li><li>「事業所の登録・変更：（事業所名）」にチェックを付けます。最初はチェックが付いていません。事業所だけを送る場合、記録にはチェックを付けません。</li><li>「公開される内容」を最後まで読みます。</li><li>「すべて公開されることを理解し、個人情報がないことを確認しました」にチェックを付けます。</li><li>「GitHubの投稿画面を開く」を押します。</li></ol>
+<p>「① 共有データをコピー」が表示された場合は、先にそれを押し、投稿画面の本文にある案内の行を消して貼り付けます。</p>
+<h4>画面4　GitHubの画面：投稿する</h4>
+<ol><li>ログインの画面が出たら、自分のGitHubアカウントでログインします。</li><li>題名が「[共有]」で始まり、本文に「HPH-SHARE-1」で始まる長い文字があることを確認します。<b>本文は変えないでください。</b>空の場合は投稿せず、アプリに戻って「GitHubの投稿画面を開く」をもう一度押します。</li><li>「Create」（投稿するボタン）を押します。押すまで送られません。押した時点で、投稿は公開されます。</li></ol>
+<h4>画面5　GitHubの投稿の画面：結果を見る</h4>
+<ol><li>数分待って、投稿を開き直します。</li><li>「反映済み」：完了です。投稿は自動で閉じます。</li><li>「承認待ち」：管理者の承認を待ちます。</li><li>「要確認」：コメントに書かれた理由を確認します。</li><li>何も付かない場合は、同じ内容を続けて投稿せず、管理者に連絡します。</li></ol>
+<h4>画面6　アプリに戻る：反映を確認する</h4>
+<ol><li>アプリ（元の画面）に戻ります。</li><li>「共有する」の画面で「反映を確認する」を押します。反映されると一覧から消えます。画面が最初に戻っていた場合は、「共有データを読み込む」を押します。</li><li>「← 戻る」を押し、「法人・事業所」の欄に「└（事業所名）」があることを確認します。</li></ol>
+<h4>画面7　別の端末で使う</h4>
+<ol><li>アプリを開き、「共有データを読み込む」を押します。</li><li>「法人・事業所」の欄で「└（事業所名）」を選びます。GitHubのログインは要りません。</li><li>評価を入力し、「この評価を記録として保存」を押して、表示に従ってもう一度押します。</li><li>他の端末にも反映するには、「この記録を共有する」を押し、送る記録にチェックが付いていることを確認して、画面3の4以降と同じように送ります。</li></ol>
+</details>
 <label class="f">評価単位<select id="unit"><option>事業所</option><option>個人</option></select></label>
 <label class="f">名簿の絞り込み（法人名・事業所名・会員番号）<input id="sfilter" type="search"></label>
 <label class="chk"><input type="checkbox" id="showStopped" aria-describedby="stoppedHelp">利用停止中の法人・事業所も一覧に表示する</label>
@@ -123,6 +144,23 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div class="act"><button id="shareCheck" type="button">反映を確認する</button></div>
 <p id="shareMsg" role="status" class="warn small"></p>
 </main>
+<main id="fb" hidden>
+<button id="closeFb" type="button">← 戻る</button>
+<h2>ご意見・ご要望</h2>
+<p class="small">使い勝手、希望、困ったことなど、自由に書いてください。評価をしていなくても送れます。</p>
+<p class="note"><b>送った意見は、インターネットで公開されます。</b>投稿した人のGitHubアカウント名も表示されます。患者・利用者・職員などの個人情報は書かないでください。</p>
+<label class="f">種類<select id="fbKind"><option>使い勝手</option><option>希望・要望</option><option>不具合</option><option>その他</option></select></label>
+<label class="f">内容<textarea id="fbText" rows="10" maxlength="5000"></textarea></label>
+<p class="small">書きかけの内容は、この端末に保存されます。</p>
+<label class="chk"><input type="checkbox" id="fbEnv" checked>アプリの版と端末の種類を添える（不具合の確認に使います）</label>
+<label class="f">公開される内容<textarea id="fbPreview" rows="6" readonly></textarea></label>
+<label class="chk"><input type="checkbox" id="fbOk">公開されることを理解し、個人情報がないことを確認しました</label>
+<p id="fbHow" class="small"></p>
+<div class="act"><button id="fbCopy" type="button">内容をコピー</button><a id="fbLink" class="btn" target="_blank" rel="noopener noreferrer">GitHubの投稿画面を開く ↗</a></div>
+<p id="fbMsg" role="status" class="warn small"></p>
+<p class="small">投稿にはGitHubの無料アカウントでのログインが必要です。投稿画面で「Create」を押すと送られます。アカウントがない場合は、内容をコピーして、組織の担当者などに渡してください。<br><a id="fbList" target="_blank" rel="noopener noreferrer">これまでに投稿された意見を見る ↗</a></p>
+<div class="act"><button id="fbClear" type="button">書いた内容を消す</button></div>
+</main>
 <main id="ai" hidden>
 <button id="closeAi" type="button">← 履歴に戻る</button>
 <h2>AI分析</h2>
@@ -144,7 +182,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 </main>
 <main id="main"></main>
 <footer>
-<div class="act" id="footAct"><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="refillAll">前回値を全体に入れ直す</button><button id="reset">評価全体をリセット</button></div>
+<div class="act" id="footAct"><button id="openFb2" type="button">ご意見・ご要望</button><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="refillAll">前回値を全体に入れ直す</button><button id="reset">評価全体をリセット</button></div>
 <p id="msg" role="status" class="small"></p>
 <div id="appBox" class="small hbar">
 <details><summary>アプリとして使う（インストール）</summary>
@@ -489,7 +527,7 @@ $('#goNext').onclick=()=>{const x=getRec(st.savedId);if(x){carryFrom(x);$('#msg'
 function showScreen(n){
   const form=n==='form';
   for(const e of [$('#form'),document.querySelector('nav'),$('#main'),$('#footAct'),$('#msg')])e.hidden=!form;
-  $('#hist').hidden=n!=='hist';$('#ai').hidden=n!=='ai';$('#share').hidden=n!=='share';
+  $('#hist').hidden=n!=='hist';$('#ai').hidden=n!=='ai';$('#share').hidden=n!=='share';$('#fb').hidden=n!=='fb';
 }
 // ---- 履歴画面 ----
 let selKey='';
@@ -779,4 +817,5 @@ if(!canStore)save();
 loadRoster();
 </script>
 <script src="share.js"></script>
+<script src="feedback.js"></script>
 <script src="pwa.js"></script></body></html>
