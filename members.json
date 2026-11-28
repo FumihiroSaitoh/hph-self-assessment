@@ -1,0 +1,70 @@
+{
+ "app": "hph-members",
+ "revision": 1,
+ "updated": "2026-11-28",
+ "members": [
+  {
+   "no": "9999-0001",
+   "corp": "試験用 医療法人あおぞら会",
+   "group": "",
+   "status": "active",
+   "whole": false,
+   "sites": [
+    {
+     "br": "01",
+     "name": "試験あおぞら病院",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "no": "9999-0002",
+   "corp": "試験用 社会福祉法人みどり会",
+   "group": "",
+   "status": "active",
+   "whole": true,
+   "sites": []
+  },
+  {
+   "no": "9999-0003",
+   "corp": "試験用 生活協同組合ひかり",
+   "group": "試験ひかりグループ",
+   "status": "active",
+   "whole": true,
+   "sites": []
+  },
+  {
+   "no": "9999-0004",
+   "corp": "試験用 町立そよかぜ",
+   "group": "",
+   "status": "active",
+   "whole": false,
+   "sites": [
+    {
+     "br": "01",
+     "name": "そよかぜ診療所",
+     "status": "active"
+    },
+    {
+     "br": "02",
+     "name": "そよかぜ介護事業所",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "no": "9999-0005",
+   "corp": "試験用 停止中の法人",
+   "group": "",
+   "status": "stopped",
+   "whole": false,
+   "sites": [
+    {
+     "br": "01",
+     "name": "停止中の病院",
+     "status": "active"
+    }
+   ]
+  }
+ ]
+}

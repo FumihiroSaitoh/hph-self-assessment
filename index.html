@@ -32,22 +32,45 @@ button[aria-pressed=true]{background:var(--ac);color:var(--bg);border-color:var(
 .card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
 #banner{border:2px solid var(--ac);border-radius:8px;padding:10px;margin-top:8px}
 #hist li{margin:3px 0}
+dialog{max-width:min(92vw,420px);border:2px solid var(--ac);border-radius:10px;background:var(--bg);color:var(--fg);padding:16px}dialog::backdrop{background:rgba(0,0,0,.5)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;margin:6px 0}.chk input{width:auto;margin-top:5px}
+.small{font-size:.85rem}.note{font-size:.85rem;border-left:4px solid var(--ac);background:var(--soft);padding:6px 8px;margin:8px 0}
+.viz{--s1:#257de0;--s2:#f47230;--up:#257de0;--down:#ec4647;--same:#b8b8b8;--b1:#84b9f3;--b2:#519ced;--b3:#2370cd;--b4:#0f4a96;--b5:#082a57;--grid:var(--line)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .viz{--s1:#338ced;--s2:#e76624;--up:#338ced;--down:#eb6263;--same:#6a6a6a;--b1:#9dc8f7;--b2:#6aaef0;--b3:#3f8ee6;--b4:#2a74cc;--b5:#1f61ad}}
+.viz svg{width:100%;height:auto;display:block}.viz svg text{fill:var(--fg);font-size:10px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;margin:4px 0}.legend i{display:inline-block;width:14px;height:10px;margin-right:4px}
+.bar{display:flex;gap:2px;height:22px;margin:2px 0 8px}.bar span{min-width:3px;border-radius:2px}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:.8rem;width:100%}th,td{border:1px solid var(--line);padding:3px 5px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal;min-width:7em}
+a{color:var(--ac)}details{margin:6px 0}summary{cursor:pointer}
 @media print{#hist,#banner,.hbar{display:none!important}nav,.act,#msg{display:none!important}section{display:block!important}.item{break-inside:avoid}
 textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #999;padding:6px;min-height:3em}
 :root,:root[data-theme]{--bg:#fff;--fg:#000;--sub:#6b4531;--soft:#fff;--ac:#17633f}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body>
 <header>
 <h1>HPH（ヘルスプロモーションを推進する病院・ヘルスサービス）<br>2020年基準実施のための自己評価ツール</h1>
+<div id="form">
+<p id="rosterInfo" class="small" role="status">名簿を読み込んでいます…</p>
 <label class="f">評価単位<select id="unit"><option>事業所</option><option>個人</option></select></label>
-<label class="f">施設・事業所<select id="fid"></select></label>
-<label class="f" id="pidRow">個人ID<select id="pid"></select></label>
-<div class="act hbar"><button id="openReg" type="button">施設・個人の登録と管理</button></div>
-<p id="legacy" class="warn" style="font-size:.85rem"></p>
+<label class="f">名簿の絞り込み（法人名・事業所名・会員番号）<input id="sfilter" type="search"></label>
+<label class="chk"><input type="checkbox" id="showStopped">停止中も表示</label>
+<label class="f"><span id="sidLabel">法人・事業所</span><select id="sid"></select></label>
+<p id="sidNote" class="warn small"></p>
+<div id="pidRow">
+<label class="f">個人ID<select id="pid"></select></label>
+<div class="act hbar"><button id="genP" type="button">個人IDを自動作成</button></div>
+<details class="small hbar"><summary>控えた個人IDを入力して使う・IDの管理</summary>
+<p>端末を移すときは、バックアップの読み込みを使うと過去の記録も移ります。IDの入力だけでは過去の記録は戻りません。</p>
+<label class="f">控えた個人ID<input id="oldPid" autocapitalize="characters" autocomplete="off"></label>
+<div class="act"><button id="usePid" type="button">この所属で使う</button><button id="copyPid" type="button">選択中のIDをコピー</button><button id="delPid" type="button">選択中のIDを登録から外す</button></div></details>
+<p class="small">個人IDは仮名です。氏名との対応表が必要な場合は、このツールの外で管理してください。</p>
+</div>
 <label class="f">評価日<input id="date" type="date"></label>
 <label class="f" id="whoRow">評価者<input id="who"></label>
 <div id="banner" hidden><span id="bannerText"></span> <button id="carry" type="button">前回値を引き継ぐ</button></div>
-<div class="act hbar"><button id="commit" type="button">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・バックアップ</button></div>
-<p id="state" style="font-size:.85rem"></p>
+<div class="act hbar"><button id="commit" type="button">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・グラフ</button></div>
+<p id="state" class="small" role="status"></p>
+<div id="after" class="act hbar" hidden><button id="goAi" type="button">この記録をAIで分析する</button><button id="goNext" type="button">次の評価を始める</button></div>
+</div>
 </header>
 <nav><div id="tabs"></div><div style="font-size:.85rem;margin-top:4px"><span id="prog" style="flex:1"></span><button id="next">次の未回答・未確認へ</button></div></nav>
 <main id="hist" hidden>
@@ -58,345 +81,584 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div id="records"></div>
 <h2>差分</h2><label class="f">比較元（前）<select id="from"></select></label><label class="f">比較先（後）<select id="to"></select></label>
 <div id="diff"></div>
+<h2>グラフ・基本解析</h2>
+<div id="analysis" class="viz"></div>
 <h2>バックアップ・解析用データ</h2>
-<p style="font-size:.85rem">記録はこの端末のこのブラウザだけに保存されます。ブラウザのデータを消すと失われるため、記録を保存するたびにバックアップしてください。バックアップには施設名、ID、評価者名、記述内容が含まれます。この画面にログインや閲覧制限はありません。</p>
+<p class="small">記録はこの端末のこのブラウザだけに保存されます。ブラウザのデータを消すと失われるため、記録を保存するたびにバックアップしてください。バックアップには事業所名、ID、評価者名、記述内容、保存したAIの回答が含まれます。この画面にログインや閲覧制限はありません。</p>
 <div class="act"><button id="backup" type="button">全対象のバックアップを書き出す</button><button id="allcsv" type="button">全履歴をCSVで保存</button></div>
 <label class="f">バックアップを読み込む（今ある記録は残し、ない記録だけ追加）<input type="file" id="restore" accept=".json,application/json"></label>
-<p id="hmsg" role="status"></p>
+<p id="hmsg" role="status" class="warn"></p>
 </main>
-<main id="reg" hidden>
-<button id="closeReg" type="button">← 入力画面に戻る</button>
-<p id="rmsg" role="status" class="warn"></p>
-<p style="font-size:.85rem">IDは半角の英数字・ハイフン・アンダーバーで2〜32文字です。複数の端末で同じ対象を扱うときは、<b>同じIDを入力</b>してください。別々に「自動作成」すると別の対象になります。IDは後から変更できません。</p>
-<h2>施設・事業所を登録</h2>
-<label class="f">施設ID<input id="newFid" autocapitalize="characters"></label><button id="genF" type="button">自動作成</button>
-<label class="f">施設・事業所名<input id="newFname"></label>
-<div class="act"><button id="addF" type="button">施設を登録</button></div>
-<h2>個人を登録</h2>
-<p style="font-size:.85rem">氏名や職員番号など、本人が分かる文字は使わないでください。氏名との対応表が必要な場合は、このツールの外で別に管理してください。</p>
-<label class="f">所属する施設<select id="newPfid"></select></label>
-<label class="f">個人ID<input id="newPid" autocapitalize="characters"></label><button id="genP" type="button">自動作成</button>
-<div class="act"><button id="addP" type="button">個人を登録</button></div>
-<h2>登録一覧</h2><div id="regList"></div>
-<h2>以前の形式の記録の割り当て</h2><div id="assign"></div>
+<main id="ai" hidden>
+<button id="closeAi" type="button">← 履歴に戻る</button>
+<h2>AI分析</h2>
+<p id="aiRec" class="small"></p>
+<p class="note">このツールはAIへ自動送信しません。指示文をコピーしてAIに貼り付け、回答をここに貼り戻して保存します。送る前に、AIのデータ利用設定（学習への利用など）と所属組織の規定を確認してください。</p>
+<label class="f">使うAI<select id="aiName"><option>ChatGPT</option><option>Copilot</option><option>Gemini</option><option>Claude</option><option>その他</option></select></label>
+<label class="chk"><input type="checkbox" id="aiNotes">「備考と考察」を含める</label>
+<label class="chk"><input type="checkbox" id="aiNames">事業所名とIDを含める</label>
+<label class="f">送る内容（この欄で修正・削除できます）<textarea id="aiPrompt" rows="14"></textarea></label>
+<label class="chk"><input type="checkbox" id="aiOk">送る内容を読み、個人を特定できる情報がないことを確認しました</label>
+<div class="act"><button id="aiCopy" type="button">指示文をコピー</button><a id="aiLink" target="_blank" rel="noopener noreferrer"></a></div>
+<p id="aiMsg" role="status" class="warn small"></p>
+<h2>回答を保存</h2>
+<label class="f">AIの回答を貼り付け<textarea id="aiAnswer" rows="8"></textarea></label>
+<div class="act"><button id="aiSave" type="button">回答を保存</button></div>
+<p id="aiSaveMsg" role="status" class="warn small"></p>
+<p class="small">AIの回答は誤りを含むことがあります。記録の値と照らして確認してから使ってください。</p>
+<div id="aiList"></div>
 </main>
 <main id="main"></main>
 <footer>
-<div class="act"><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="reset">入力中の内容を消去</button></div>
-<p id="msg" role="status" style="font-size:.85rem"></p>
+<div class="act" id="footAct"><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="refillAll">前回値を全体に入れ直す</button><button id="reset">評価全体をリセット</button></div>
+<p id="msg" role="status" class="small"></p>
+<p class="small" id="adminLink"><a href="admin.html">名簿の管理（事務局用）</a></p>
 <p style="font-size:.75rem">出典：International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg; November 2021.（日本語版）<br>© The International Network of Health Promoting Hospitals and Health Services 2021</p>
 </footer>
+<dialog id="dlg"><p id="dlgText" style="white-space:pre-wrap"></p><div class="act" style="justify-content:flex-end"><button id="dlgNo" type="button">キャンセル</button><button id="dlgOk" type="button"></button></div></dialog>
+<script src="roster.js"></script>
 <script>
 const DATA=[{"id": "1", "title": "HPHへの組織的コミットメントを示す", "purpose": "組織は、患者、職員、サービス対象集団の健康上の成果（health gains）を最大化し、持続可能な社会を支えるために、ガバナンスのあり方、方針、組織構造、業務プロセス、組織文化をその目的に沿うよう方向づけることに組織として取り組む。", "subs": [{"id": "1.1", "title": "リーダーシップ", "items": [{"id": "1.1.1", "s": "当組織は、組織全体の戦略の一部としてHPHのビジョンを実践している。", "m": "測定可能な要素： 組織の戦略文書に、HPHのビジョンとの関連が明示されている。", "hi": "充分に実施されている"}, {"id": "1.1.2", "s": "当組織のリーダーシップチームの行動は、HPHのビジョンの目標を反映している。", "m": "測定可能な要素：年度の事業計画・行動計画に、HPHのビジョンの目標が反映されている。", "hi": "充分に実施されている"}, {"id": "1.1.3", "s": "当組織は、健康を重視する方向性（health orientation）と継続的な改善を大切にする組織文化を育んでいる。", "m": "測定可能な要素：組織のビジョン、ミッション、価値観を示す文書に、健康を重視する方向性（health orientation）と改善へのコミットメントが示されている。", "hi": "充分に実施されている"}, {"id": "1.1.4", "s": "当組織は、HPHのビジョンを実施する責任者と、各サブ領域の担当責任者を任命し、理事会等に年次進捗報告を行っている。", "m": "測定可能な要素：責任者・担当責任者が任命され、職務記述書に年次進捗報告の作成とHPHの具体的活動が含まれている。", "hi": "充分に実施されている"}, {"id": "1.1.5", "s": "当組織の意思決定機関は、HPHのビジョンの実施状況をレビューしている。", "m": "測定可能な要素：HPHの責任者・担当責任者が任命され、年次進捗報告と具体的なHPH活動が職務として明記されている。", "hi": "充分に実施されている"}, {"id": "1.1.6", "s": "当組織の新入職員研修には、HPHのビジョンが含まれている。", "m": "測定可能な要素：直近3回の理事会等の議題・議事録に、HPHのビジョンの実施状況のレビューが記録されている。", "hi": "充分に実施されている"}, {"id": "1.1.7", "s": "当組織の人事評価および継続的能力開発の仕組みは、HPHのビジョンを取り上げている。", "m": "測定可能な要素：新入職員向け資料（ウェルカムパッケージ、説明資料、研修ガイド等）にHPHが含まれている。", "hi": "充分に実施されている"}]}, {"id": "1.2", "title": "方針", "items": [{"id": "1.2.1", "s": "当組織が掲げる目的とミッションは、HPHのビジョンと整合している。", "m": "測定可能な要素：ミッションと目的を示す文書が、病院／ヘルスサービスを、健康上の成果（health gains）を最大化する方向へ転換することを支持している（例：HPHロゴの掲示、組織ホームページからHPHウェブサイトへのリンク）。", "hi": "充分に実施されている"}, {"id": "1.2.2", "s": "当組織の目的とミッションは、すべてのステークホルダーに明確に伝えられている。", "m": "測定可能な要素：目的とミッションが明確に文書化され、組織ウェブサイト、ポスター、リーフレット等で広く閲覧できる。", "hi": "充分に実施されている"}, {"id": "1.2.3", "s": "当組織は、HPHのビジョンを実施するために必要な資源、場所、設備などの基盤を確保している。", "m": "測定可能な要素：HPH活動の実施に予算が確保され、現場観察でも必要な資源、人員、場所、設備が確認できる。", "hi": "充分に実施されている"}]}, {"id": "1.3", "title": "モニタリング、実施、評価", "items": [{"id": "1.3.1", "s": "当組織は、サービスの計画・評価の基礎として、対象集団の健康ニーズと健康の決定要因を系統的に把握している。", "m": "測定可能な要素：対象集団の健康要因に関する組織的な報告・分析があり、それを計画・評価に活用した例を示せる。", "hi": "充分に実施されている"}, {"id": "1.3.2", "s": "当組織の情報システムには、HPHのビジョンの実施状況を評価するために必要な指標が組み込まれている。", "m": "測定可能な要素：情報システムでHPH指標に関するデータを収集でき、算出可能な指標の一覧がある。", "hi": "充分に実施されている"}, {"id": "1.3.3", "s": "健康アウトカム改善のための手順や介入は、定期的に評価されている。", "m": "測定可能な要素：最近の健康アウトカム報告から、定期的な評価が行われていることを確認できる。", "hi": "充分に実施されている"}]}]}, {"id": "2", "title": "サービスへのアクセスを保障する", "purpose": "組織は、施設・サービスの利用可能性、アクセスのしやすさ、受け入れられやすさを保障するための対策を実施する。", "subs": [{"id": "2.1", "title": "利用する権利とサービスの利用可能性", "items": [{"id": "2.1.1", "s": "当組織は、資格要件を満たさないことや、保険・経済的資源の不足によって人権が損なわれるおそれのある人を評価し、支援する手順を整備している。", "m": "測定可能な要素：評価・支援の手順を示すことができ、関係職員がその活用について研修を受けている。", "hi": "充分に実施されている"}, {"id": "2.1.2", "s": "当組織は、すべての患者に患者の権利と当組織のヘルスプロモーション方針を知らせている。", "m": "測定可能な要素：患者の権利に関する文書が容易に入手でき、地域で主要な言語と複数の媒体で提供されている。", "hi": "充分に実施されている"}]}, {"id": "2.2", "title": "情報とアクセス", "items": [{"id": "2.2.1", "s": "当組織の連絡先、所在地、来院方法は、インターネット検索で容易に見つけられる。", "m": "測定可能な要素：ウェブサイトに連絡先、所在地、来院方法が掲載されている。", "hi": "充分に実施されている"}, {"id": "2.2.2", "s": "当組織のウェブサイトは、デジタル／健康に関するリテラシーが低い人にも使いやすく、地域住民の構成に応じて複数言語で利用できる。", "m": "測定可能な要素：ウェブサイトが地域の主要言語で提供され、わかりやすい言葉（plain language）で書かれている。", "hi": "充分に実施されている"}, {"id": "2.2.3", "s": "当組織は、患者集団のヘルスリテラシー、言語、認知能力を考慮して、文書資料や院内案内表示を作成している。", "m": "測定可能な要素：文書資料と案内表示の評価により、患者集団のヘルスリテラシー、言語、認知能力に対応していることが確認できる。", "hi": "充分に実施されている"}, {"id": "2.2.4", "s": "当組織は、社会的に周縁化された、または不利な立場にある集団にアウトリーチによる情報提供を行っている。", "m": "測定可能な要素：年齢、性別、民族、教育水準などにより周縁化・不利益を受ける特定集団を対象としたアウトリーチ情報提供の実績を示せる。", "hi": "充分に実施されている"}, {"id": "2.2.5", "s": "障害や機能上の制約の有無にかかわらず、患者・来訪者が当組織に容易にアクセスし、院内を移動できる。", "m": "測定可能な要素：ヘルスリテラシーに配慮した環境評価が実施され、患者・来訪者のアクセスと院内移動に適した環境であることが示されている。", "hi": "充分に実施されている"}]}, {"id": "2.3", "title": "社会・文化的な受け入れやすさ", "items": [{"id": "2.3.1", "s": "当組織は、地域のさまざまな集団の価値観、ニーズ、選好を理解し、尊重している。", "m": "測定可能な要素：地域の主要言語による情報提供、必要に応じた文化仲介者の活用、職員への文化的配慮の研修、文化・宗教に配慮した食事や宗教的支援等を示せる。", "hi": "充分に実施されている"}, {"id": "2.3.2", "s": "当組織は、すべての患者の権利が尊重されるよう、必要な特別措置を講じている。", "m": "測定可能な要素：患者の意見や経験を取り入れた体系的な評価を行い、その結果を、患者の権利を保障するための組織方針や職員研修の改善に活用している。", "hi": "充分に実施されている"}, {"id": "2.3.3", "s": "当組織は、脆弱な立場にある人々の特別なニーズに手順を適応させるよう最大限努めている。", "m": "測定可能な要素：高齢者、子ども・思春期の人など、脆弱な患者のニーズを把握する系統的評価を行い、その結果を対応に反映している。", "hi": "充分に実施されている"}, {"id": "2.3.4", "s": "当組織の案内・ナビゲーションシステムは患者によって試行評価され、その結果に基づいて改善されている。デジタルサービスや新しいメディアも、提供前に対象集団・患者の代表者による事前評価を受けている。", "m": "測定可能な要素：多様な参加者による案内・ナビゲーションシステムの試行評価報告がある。", "hi": "充分に実施されている"}]}]}, {"id": "3", "title": "人を中心とした医療と利用者参加を強化する", "purpose": "組織は、可能な限り最善の患者中心の医療と健康アウトカムを目指し、サービス利用者・地域住民が組織活動に参加し貢献できるようにする。", "subs": [{"id": "3.1", "title": "ケアニーズへの応答性", "items": [{"id": "3.1.1", "s": "当組織は、患者の健康ニーズを評価する手順を、患者、家族、介護者と協働して作成している。", "m": "測定可能な要素：患者、家族、介護者と協働して健康ニーズ評価の手順を作成する仕組みを説明できる。", "hi": "充分に実施されている"}, {"id": "3.1.2", "s": "当組織は、喫煙、飲酒、食事・栄養、身体活動不足などの行動上のリスク因子について、介入の必要性を評価・記録する標準化された方法を持っている。", "m": "測定可能な要素：データ収集様式・患者記録に、HPH Data Model＊を用いて行動上のリスク因子を収集できる項目が含まれている。＊訳注：HPH Data Modelの説明 P50参照", "hi": "充分に実施されている"}, {"id": "3.1.3", "s": "当組織は、喫煙、飲酒、食事・栄養、身体活動不足などの行動上のリスク因子について、介入の必要性を評価・記録する標準化された方法を持っている。", "m": "測定可能な要素：データ収集様式・患者記録に、HPH Data Modelを用いて行動上のリスク因子を収集できる項目が含まれている。", "hi": "充分に実施されている"}, {"id": "3.1.4", "s": "当組織は、子ども、保護者・家族・介護者、仲間、関係するケア提供者が積極的に参加して、子どもの健康ニーズを評価している。", "m": "測定可能な要素：子どもの権利条約（UNICEF）および「病院の子どもの権利憲章」が利用可能で、その規定が実施されている。", "hi": "充分に実施されている"}, {"id": "3.1.5", "s": "当組織は、脆弱な患者を特定し、ニーズを把握して医療サービスにおける不公正・格差を縮小するための手順を整備している。", "m": "測定可能な要素：脆弱な患者を特定する手順があり、格差を縮小するための仕組みの分析に活用されている。", "hi": "充分に実施されている"}]}, {"id": "3.2", "title": "ニーズに応答するケア実践", "items": [{"id": "3.2.1", "s": "組織は、患者と家族が安全だと感じ、尊厳とアイデンティティが尊重される環境をつくっている。", "m": "測定可能な要素：患者・家族からの意見やケア経験に関する調査データ（患者安全、尊厳、患者の権利等）を、ケア環境の改善に活用している。", "hi": "充分に実施されている"}, {"id": "3.2.2", "s": "当組織では、患者との面談・診察をプライバシーが保たれる部屋・空間で行い、十分なコミュニケーションができる時間を確保している。", "m": "測定可能な要素：患者や家族からの意見やアンケートなどを通じて、医療・ケアを受けた際の体験について評価し、その結果をケア環境の改善に活用している（特に、プライバシーの確保や診察・面談に十分な時間がとられているかを評価する）。", "hi": "充分に実施されている"}, {"id": "3.2.3", "s": "当組織では、患者のプライバシーが常に尊重され、長期入院患者にはくつろげる場所を利用する権利がある。必要に応じて、パートナーや近親者が滞在できるようにしている。", "m": "測定可能な要素：患者や家族が医療・ケアを受けた際の体験について、意見やアンケートデータを収集し、その結果をケア環境の改善に活用している（評価項目：施設・療養環境の質、患者や家族が利用できる共用スペース）。", "hi": "充分に実施されている"}, {"id": "3.2.4", "s": "当組織は、患者や家族が医療・ケアをともにつくるパートナーとして、ケアの全過程を通じて共同意思決定に主体的に参加できるよう支援している。", "m": "測定可能な要素：共同意思決定支援ツールの例と、それを組織的に実装する手順・プロトコルがある。", "hi": "充分に実施されている"}, {"id": "3.2.5", "s": "当組織は、すべての患者に、個別化され、文化・年齢に適した予防、ヘルスプロモーション、治療、リハビリテーション、緩和ケアを受ける権利を保障している。", "m": "測定可能な要素：これらの要件が組織の患者権利憲章等に盛り込まれている。", "hi": "充分に実施されている"}, {"id": "3.2.6", "s": "当組織は、高齢者のリスクを早期に把握するためのスクリーニング指針を整備し、必要に応じて、各診療部門の診療ガイドラインやクリニカルパスに、ヘルスプロモーション、リハビリテーション、リスク管理を組み込んでいる。", "m": "測定可能な要素：ヘルスプロモーション、リハビリテーション、リスク管理を含む高齢者ハイリスク・スクリーニング指針が使用されている。", "hi": "充分に実施されている"}, {"id": "3.2.7", "s": "当組織は、該当する場合、WHO/UNICEFの「赤ちゃんにやさしい病院」イニシアブの勧告を実施している。", "m": "測定可能な要素：WHO/UNICEF「赤ちゃんにやさしい病院」または関連する認証を取得している。", "hi": "充分に実施されている"}, {"id": "3.2.8", "s": "当組織は、Global Network for Tobacco Free Healthcare Services（GNTH）の基準を実施している。", "m": "測定可能な要素：たばこのないヘルスケアサービスとしての認証を取得している。", "hi": "充分に実施されている"}]}, {"id": "3.3", "title": "患者と医療提供者のコミュニケーション", "items": [{"id": "3.3.1", "s": "当組織は、患者・家族が自らのケアに主体的に関わることを支える主要な方法として、患者中心のコミュニケーションと共同意思決定を実践している。", "m": "測定可能な要素：患者からの苦情や、患者・家族が医療・ケアを受けた際の体験についてのアンケートデータを、ケア環境の改善に活用していることを組織として示すことができる（評価項目：患者と医療者とのコミュニケーション、意思決定への参加、患者が自らの健康や医療に主体的に関わること）。", "hi": "充分に実施されている"}, {"id": "3.3.2", "s": "当組織は、コミュニケーションと患者中心性を高める技法について職員研修を行っている。文書・口頭の双方で、わかりやすい言葉やteach-back法などを用いる。", "m": "測定可能な要素：職員研修プログラムがあり、カリキュラムにコミュニケーション能力と患者中心性を高める内容が含まれている。", "hi": "充分に実施されている"}, {"id": "3.3.3", "s": "当組織は、職員に敬意をもったコミュニケーションを求めるとともに、患者が質問することを大切にし、その方法を支援している。", "m": "測定可能な要素：患者・家族のケア経験に関する意見・調査データ（職員とのコミュニケーション、患者が質問できること等）を改善に活用している。", "hi": "充分に実施されている"}, {"id": "3.3.4", "s": "当組織は、必要に応じて患者―医療者間のコミュニケーションを支援する通訳を利用できるようにしている。", "m": "測定可能な要素：聴覚障害者への支援を含む言語通訳サービス、文化的仲介サービスに関する記録がある。", "hi": "充分に実施されている"}, {"id": "3.3.5", "s": "当組織では、すべての患者が自由に質問できる。", "m": "測定可能な要素：「Ask Me Three」など、患者が質問することを促す手順・仕組みがある。", "hi": "充分に実施されている"}]}, {"id": "3.4", "title": "患者の行動変容とエンパワメントの支援", "items": [{"id": "3.4.1", "s": "当組織は、患者の現在の状態、治療、ケア、健康に影響する要因について、明確で理解しやすく適切な情報を提供している。", "m": "測定可能な要素：患者向け情報や退院時文書の例を示すことができ、基準に照らして必要な情報が十分含まれているか評価されている。", "hi": "充分に実施されている"}, {"id": "3.4.2", "s": "個別の患者ニーズ評価に基づき、当組織は喫煙、飲酒、食事・栄養、身体活動不足など主要なリスク因子について、短時間または集中的なカウンセリングを提供している。", "m": "測定可能な要素：ニーズ評価の手順と、短時間／集中的カウンセリングを利用できる体制を示せる。", "hi": "充分に実施されている"}, {"id": "3.4.3", "s": "当組織は、患者が自分の診療記録にアクセスできるようにしている（適切な場合は電子的アクセスを含む）。", "m": "測定可能な要素：診療記録へのアクセス権が患者権利憲章等に示され、事例で確認できる。", "hi": "充分に実施されている"}, {"id": "3.4.4", "s": "当組織は、必要に応じて患者向け意思決定支援ツールを容易に利用できるようにし、その活用を支援している。", "m": "測定可能な要素：共同意思決定支援ツールの例と、それを組織的に位置づける手順・プロトコルがある。", "hi": "充分に実施されている"}, {"id": "3.4.5", "s": "当組織は、退院準備や長期フォローアップに向けて、患者が自分の状態を管理できるよう自己管理支援の介入を実施している。", "m": "測定可能な要素：患者・家族のケア経験に関する意見・調査データ（自己効力感、自己管理、ケア移行等）を改善に活用している。", "hi": "充分に実施されている"}]}, {"id": "3.5", "title": "患者、家族、介護者、地域の参加", "items": [{"id": "3.5.1", "s": "当組織は、サービスの計画、提供、評価への利用者参加を支援している。", "m": "測定可能な要素：会議議事録から、サービスの計画・提供・評価に患者が参加していることを確認できる。", "hi": "充分に実施されている"}, {"id": "3.5.2", "s": "当組織は、参加プロセスから排除されるリスクのある利用者を特定し、排除や差別を受けるおそれのある人々の参加を促進している。", "m": "測定可能な要素：組織運営に関わる役割に参加する患者は、多様な社会経済的背景をもつ人々から選ばれている。", "hi": "充分に実施されている"}, {"id": "3.5.3", "s": "当組織では、患者に関係するすべての文書・サービスを、患者アドボケイトや患者団体の代表者とともに作成・評価している。", "m": "測定可能な要素：患者アドボケイトまたは患者支援団体が組織活動にどのように参加しているか説明できる。", "hi": "充分に実施されている"}, {"id": "3.5.4", "s": "当組織は、学生、地域の高齢者、患者、家族を含むボランティアが組織活動に参加・貢献することを奨励している。", "m": "測定可能な要素：ボランティア、学生、地域の高齢者、患者、家族の参加を促す募集・広報の例を示せる。", "hi": "充分に実施されている"}]}, {"id": "3.6", "title": "他のケア提供者との連携", "items": [{"id": "3.6.1", "s": "当組織は、健康上の利益を最大化するために他のケア提供者と連携している。", "m": "測定可能な要素：他のケア提供者と連携して包括的な患者ケアを提供している例を示せる。", "hi": "充分に実施されている"}, {"id": "3.6.2", "s": "当組織は、他組織と患者に関する必要な情報を交換するための承認された手順を持っている。", "m": "測定可能な要素：必要に応じてIT連携も含め、患者に関する必要な情報を交換する手順が整備されている。", "hi": "充分に実施されている"}, {"id": "3.6.3", "s": "紹介先の組織には、患者の状態、健康ニーズ、紹介元で実施した介入の要約が、適切な時期に文書で提供される。", "m": "測定可能な要素：患者の状態、健康ニーズ、必要な介入の要約が適時に送付され、日時の記録で確認できる。", "hi": "充分に実施されている"}]}]}, {"id": "4", "title": "健康的な職場と健康を支える環境をつくる", "purpose": "組織は、患者、家族、職員、支援スタッフ、ボランティアすべての健康を向上させるため、ヘルスプロモーションに取り組む職場を整備し、組織全体を健康を支える場（setting）とすることを目指す。", "subs": [{"id": "4.1", "title": "職員の健康ニーズ、参加、ヘルスプロモーション", "items": [{"id": "4.1.1", "s": "当組織は、職員の健康ニーズを定期的に評価し、喫煙、飲酒、食事・栄養、身体活動不足、心理社会的ストレスに関するヘルスプロモーションを提供している。", "m": "測定可能な要素：職員の健康に関するアセスメントと評価を定期的に実施している。また、職員向けのヘルスプロモーション活動・サービスと、その利用状況を示すことができる。", "hi": "充分に実施されている"}, {"id": "4.1.2", "s": "特に負担の大きい時期には、必要な支援を早期に把握できるよう、職員の健康ニーズ評価を状況に応じて変更している。", "m": "測定可能な要素：職員の健康評価に基づき、すべての職員のニーズと適切な支援サービスを迅速に把握する簡便な手順がある。", "hi": "充分に実施されている"}, {"id": "4.1.3", "s": "当組織は、健康課題に対する職員の認識を高め、それを維持している。", "m": "測定可能な要素：職員の健康ニーズについて、定期的な面接や調査を実施している。", "hi": "充分に実施されている"}, {"id": "4.1.4", "s": "当組織は、診療・ケアの業務プロセスや職場環境に影響する意思決定に職員が参加できるようにしている。", "m": "測定可能な要素：重要な組織変更について共同で意思決定するため、職員参加型の会議を実施し、議事録で確認できる。", "hi": "充分に実施している"}, {"id": "4.1.5", "s": "当組織は、適切な場合、多職種チームによる業務実践を推進している。", "m": "測定可能な要素：会議報告等から、多職種チームの参加を確認できる。", "hi": "充分に実施されている"}, {"id": "4.1.6", "s": "当組織は、心理社会的な職場環境にも配慮した、ヘルスプロモーションに取り組む職場をつくっている。", "m": "測定可能な要素：職場のヘルスプロモーションを計画・実施する際には、職員の健康に影響する要因（労働条件、職場での社会的支援など）、早期に現れる指標（仕事への意欲・関与、健康行動など）、その後に現れる結果指標（頻繁な配置転換、病気休業など）を考慮している。", "hi": "充分に実施されている"}]}, {"id": "4.2", "title": "健康を支える環境", "items": [{"id": "4.2.1", "s": "当組織は、患者、家族、職員が安全だと感じ、尊厳とアイデンティティが尊重される環境をつくっている。", "m": "測定可能な要素：アンケートや面接の結果から、患者や家族が尊重される環境であることが確認できる。また、患者や家族からの意見やアンケート結果を、改善すべき点の把握に活用している。", "hi": "充分に実施されている"}, {"id": "4.2.2", "s": "当組織は、実施可能性や費用面を考慮しつつ、可能な範囲で、施設の物理的環境にユニバーサルデザインの基本原則を取り入れている。", "m": "測定可能な要素：組織内の物理的環境の各所でユニバーサルデザインの具体例を確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.3", "s": "当組織は、待合スペースを含め、清潔で快適な環境を保っている。", "m": "測定可能な要素：現場観察と調査から、清潔で快適な環境であることを確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.4", "s": "当組織は、十分な照明、滑りにくい床、安定した家具、障害物のない明確な通路を備えている。", "m": "測定可能な要素：現場観察および職場の監査・リスク評価から、十分な照明、滑りにくい床、安定した家具、明確な通路が確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.5", "s": "当組織は、患者、職員、来訪者が、くつろいだり、体を動かしたり、人と交流したりできる場所や機会を提供している。", "m": "測定可能な要素：現場での確認により、患者、職員、来訪者が、くつろいだり、体を動かしたり、人と交流したりするための場所や機会が設けられていることを確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.6", "s": "当組織は、健康に配慮した食事や食品を提供し、施設内およびその周辺では健康に好ましくない食品や飲料を提供・販売しないようにしている。", "m": "測定可能な要素：現場での確認により、健康的な食生活に関する国の指針に沿った多様な食事・食品の選択肢が提供されていることを確認できる（認証制度がある場合は、その認証を含む）。また、健康に好ましくない食品や飲料の提供・販売を禁止する方針について組織全体で正式に合意しており、その実施状況を現場で確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.7", "s": "当組織は、医療・ケアを提供する環境を禁煙・禁酒とし、不必要な騒音をできる限り減らしている。", "m": "測定可能な要素：当組織は、たばこのない医療機関としてGNTHの認証を受けており、酒類およびたばこ製品の販売を禁止している。また、たばこおよびアルコールを禁止する方針について組織全体で正式に合意しており、その実施状況を現場で確認できる。さらに、騒音に関する調査およびリスク評価を実施している。", "hi": "充分に実施されている"}]}]}, {"id": "5", "title": "より広い社会におけるヘルスプロモーション", "purpose": "組織は、地域社会およびサービス対象集団の健康を推進する責任を担う。", "subs": [{"id": "5.1", "title": "対象集団の健康ニーズ", "items": [{"id": "5.1.1", "s": "当組織は、医療へのアクセスと公正性を改善するためのデータの一つとして、診療圏における医療・サービスの利用状況に関するデータを収集している。", "m": "測定可能な要素：診療圏における医療・サービスの利用状況やその傾向に関する報告には、関連する公衆衛生指標（例えば、プライマリ・ケアによって回避可能な入院や、地域の主要な疾病・健康課題に当組織のサービスが適切に対応しているかを示す指標）が含まれている。", "hi": "充分に実施されている"}, {"id": "5.1.2", "s": "当組織は、公衆衛生機関と連携し、診療圏の健康状態、保健医療ニーズ、健康の決定要因に関する情報を収集している。", "m": "測定可能な要素：診療圏の健康に関する情報を収集するために、地域の公衆衛生機関と連携していることが文書で確認できる。", "hi": "充分に実施されている"}, {"id": "5.1.3", "s": "当組織は、診療圏における疾病予防とヘルスプロモーションのニーズに関する情報を収集するため、公衆衛生機関と連携している。", "m": "測定可能な要素：診療圏における疾病に関する情報を収集するため、地域の公衆衛生機関と連携していることが文書で確認できる。", "hi": "充分に実施されている"}, {"id": "5.1.4", "s": "当組織は、健康ニーズの評価に基づき、診療圏の住民の健康を改善するために必要な取り組みと連携先を明らかにしている。", "m": "測定可能な要素：連携組織とともに実施したニーズ評価の結果が、行動計画に反映されている。", "hi": "充分に実施されている"}]}, {"id": "5.2", "title": "地域の健康課題への取り組み", "items": [{"id": "5.2.1", "s": "当組織は、一次予防を目的として、特定の年齢層を対象とした健康に関する対話など、アウトリーチによる取り組みを実施している。", "m": "測定可能な要素：アウトリーチによる取り組みの実施状況を、当組織のウェブサイトやその他の媒体で確認できる。", "hi": "充分に実施されている"}, {"id": "5.2.2", "s": "当組織は、健康の決定要因やサービス利用に関する知識・情報を共有するため、地域の組織と連携するとともに、連携した取り組みを自ら提案し、積極的に参加している。", "m": "測定可能な要素：連携の手順や、連携して実施した活動を確認できる。", "hi": "充分に実施されている"}, {"id": "5.2.3", "s": "当組織は、地域の不利な立場にある人々に対して、訪問や地域のケア拠点を通じた支援など、革新的なサービスを提供する責任を担っている。", "m": "測定可能な要素：地域の不利な立場にある人々を対象としたサービスを提供していることが文書で確認できる。", "hi": "充分に実施されている"}]}, {"id": "5.3", "title": "環境と健康", "items": [{"id": "5.3.1", "s": "当組織は、安全性に配慮した化学物質や資材の使用、安全な業務プロセスを推進することにより、患者、職員、地域社会の人々の健康と環境の改善に取り組んでいる。", "m": "測定可能な要素：安全な化学物質、資材、業務プロセスが明確に定められており、それらの使用・実施状況を監査によって確認している。", "hi": "充分に実施されている"}, {"id": "5.3.2", "s": "当組織は、医療活動から生じる廃棄物の量と有害性を低減し、環境への影響をできる限り抑えた廃棄物の管理・処理方法を採用している 。", "m": "測定可能な要素：廃棄物の量・有害性を測定し、環境に配慮した管理・処分方法を用いるための手順が文書化されている。", "hi": "充分に実施されている"}, {"id": "5.3.3", "s": "測定可能な要素：廃棄物の量・有害性を測定し、環境に配慮した管理・処分方法を用いるための手順が文書化されている。", "m": "測定可能な要素：エネルギー消費源を評価し、その結果を化石燃料由来エネルギーの削減に活用している。", "hi": "充分に実施されている"}, {"id": "5.3.4", "s": "当組織は、病院／ヘルスサービスの水使用量と排水による汚染を減らすため、節水、再利用、処理の対策を実施している。", "m": "測定可能な要素：水使用量を評価する手順が文書化され、その結果に基づいて節水対策を実施できる。", "hi": "充分に実施されている"}, {"id": "5.3.5", "s": "当組織は、病院・ヘルスサービスによる気候への負荷と地域の環境汚染を低減するため、交通・移動およびサービス提供に関する方針や取り組みを策定している。", "m": "測定可能な要素：サービス提供戦略に、公共交通機関や低排出の交通手段が含まれている。", "hi": "充分に実施されている"}, {"id": "5.3.6", "s": "当組織は、健康的な食生活を促進するとともに、地域で生産され、持続可能な方法で調達された食品を利用することにより、病院・ヘルスサービスの環境負荷を低減している。", "m": "測定可能な要素：食品の調達、食品廃棄物、地域で生産された食品や持続可能な方法で調達された食品に関する記録を、環境負荷を低減するための計画策定に活用している。", "hi": "充分に実施されている"}, {"id": "5.3.7", "s": "当組織は、施設の設計、建設、改修に、環境に配慮した建築（グリーンビルディング）の原則と実践を取り入れている。", "m": "測定可能な要素：当組織は、環境に配慮した病院（グリーンホスピタル）としての認証、またはその他の関連する認証（Global Green and Healthy Hospitals、Green Hospitalsなど）を取得している。", "hi": "充分に実施されている"}]}, {"id": "5.4", "title": "情報・研究・能力の共有", "items": [{"id": "5.4.1", "s": "当組織は、医療へのアクセスとケアの質を改善するため、不利益を受けやすい人々を対象としたヘルスプロモーションや疾病予防の介入、および医療のイノベーションに関する研究を推進している。", "m": "測定可能な要素：大学・教育機関と連携した関連研究費への応募・採択、研究への参画、研究成果を文書で示せる。", "hi": "充分に実施されている"}, {"id": "5.4.2", "s": "当組織は、HPHの国際・国内・地域ネットワークにおける学習・共有活動に積極的に貢献している。", "m": "測定可能な要素：国際HPHネットワークの加盟組織であり、職員がネットワーク全体の活動（カンファレンス、タスクフォース、ウェビナー等）に貢献・参加している。", "hi": "充分に実施されている"}, {"id": "5.4.3", "s": "当組織は、患者、家族、市民、特に社会的に周縁化されたサービス利用者が、医療研究の研究課題の設定、研究方法の検討、研究成果の報告に参加するような、計画・評価・研究活動を支援している（参加型研究、質的研究、混合研究法を含む）。", "m": "測定可能な要素：社会的に周縁化されたサービス利用者が、研究およびサービス提供の優先課題の設定に参加していることを示せる。", "hi": "充分に実施されている"}, {"id": "5.4.4", "s": "当組織は、健康の決定要因と、より広い社会の健康課題について市民に啓発・教育を行っている。", "m": "測定可能な要素：公開講座、プレスリリース、ウェブ情報等、市民向け教育・啓発の実績を文書で示せる。", "hi": "充分に実施されている"}, {"id": "5.4.5", "s": "当組織は、意思決定者に継続的に情報を提供し、対話するための仕組みと場を整備している。", "m": "測定可能な要素：ワーキンググループ等の議事録から、意思決定者との対話が行われていることを確認できる。", "hi": "充分に実施されている"}]}]}];
-const KEY='hph2020-v1';
+const KEY='hph2020-v2-draft',HKEY='hph2020-v2-history',UKEY='hph2020-v2-users',AKEY='hph2020-v2-ai',CKEY='hph2020-v2-roster',VER='HPH2020-SAT-1.1-ja';
+// 旧版（hph2020-v1 など）の保存データは読まず、消しもしない
 const $=s=>document.querySelector(s);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
-const HKEY='hph2020-history-v1',VER='HPH2020-SAT-1.1-ja';
-const fresh=()=>({f:{},r:{},n:{},c:{},cn:{},base:null,saved:null});
-let st=fresh(),canStore=true;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.r)st={...fresh(),...s}}catch(e){canStore=false}
+const isObj=Roster.isObj;
+const fresh=()=>({f:{},r:{},n:{},c:{},cn:{},base:null,saved:null,savedId:null,pristine:false});
+let st=fresh(),canStore=true,roster=null;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&isObj(s.r)&&isObj(s.f))st={...fresh(),...s}}catch(e){canStore=false}
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const localDay=iso=>{const d=new Date(iso);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){canStore=false;$('#msg').textContent='この環境では自動保存できません。閉じる前にCSVで保存してください。'}}
-const items=[];DATA.forEach((c,ci)=>c.subs.forEach(s=>s.items.forEach(it=>items.push({...it,ci,c,s}))));
+const items=[];DATA.forEach((c,ci)=>c.subs.forEach(s=>s.items.forEach(it=>items.push({id:it.id,text:it.s,m:it.m,hi:it.hi,ci,c,sub:s}))));
+const subs=DATA.flatMap(c=>c.subs);
+function ask(text,ok){return new Promise(res=>{const d=$('#dlg');let v=false;$('#dlgText').textContent=text;$('#dlgOk').textContent=ok;
+  $('#dlgOk').onclick=()=>{v=true;d.close()};$('#dlgNo').onclick=()=>d.close();d.onclose=()=>res(v);d.showModal();$('#dlgNo').focus()})}
+// 2回押しで実行する
+function twice(btn,warn,fn){
+  if(btn.dataset.armed){clearTimeout(+btn.dataset.armed);delete btn.dataset.armed;btn.textContent=btn.dataset.label;fn();return}
+  btn.dataset.label=btn.textContent;btn.textContent=warn;
+  btn.dataset.armed=setTimeout(()=>{delete btn.dataset.armed;btn.textContent=btn.dataset.label},5000)
+}
+
+// ---- 保存データ ----
+function readList(key,ok){try{const t=localStorage.getItem(key);if(!t)return[];const a=JSON.parse(t);return Array.isArray(a)&&a.every(ok)?a:null}catch(e){return null}}
+function writeKey(key,v){try{localStorage.setItem(key,JSON.stringify(v));return true}catch(e){return false}}
+const SIDRE=/^\d{4}-\d{4}-\d{2}$/,PIDRE=/^P(-[A-HJ-NP-Z2-9]{5}){4}$/;
+const strMap=o=>isObj(o)&&Object.values(o).every(v=>typeof v==='string');
+function validRec(x){
+  return isObj(x)&&typeof x.id==='string'&&!!x.id&&typeof x.savedAt==='string'&&x.ver===VER&&isObj(x.f)&&isObj(x.r)&&strMap(x.n)&&isObj(x.c)&&isObj(x.cn)
+   &&['unit','sid','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)&&SIDRE.test(x.f.sid)&&(x.f.unit!=='個人'||PIDRE.test(x.f.pid))
+   &&Object.values(x.r).every(v=>typeof v==='string'&&/^([1-9]|10|NA)$/.test(v))
+}
+const validPerson=p=>isObj(p)&&PIDRE.test(p.id)&&SIDRE.test(p.sid)&&typeof p.created==='string';
+const validAi=a=>isObj(a)&&['id','recordId','ai','savedAt','answer','prompt'].every(k=>typeof a[k]==='string');
+const readHist=()=>readList(HKEY,validRec),writeHist=a=>writeKey(HKEY,a); // 壊れた保存データは上書きしない
+const readPersons=()=>readList(UKEY,validPerson),readAi=()=>readList(AKEY,validAi);
+const getRec=id=>id?(readHist()||[]).find(x=>x.id===id):null;
+const label=v=>v==='NA'?'該当なし':v||'未回答';
+const skey=f=>JSON.stringify([f.unit||'事業所',f.sid||'',f.unit==='個人'?f.pid||'':'']);
+const complete=f=>!!f.sid&&(f.unit!=='個人'||!!f.pid);
+const subjectName=(f)=>Roster.find(roster,f.sid)?.name||f.org||'';
+const sname=f=>f.unit==='個人'?`個人：${f.pid}／${subjectName(f)}（${f.sid}）`:`事業所：${subjectName(f)}（${f.sid}）`;
+const order=(a,b)=>a.f.date.localeCompare(b.f.date)||a.savedAt.localeCompare(b.savedAt);
+const latest=(k,h)=>h.filter(x=>skey(x.f)===k).sort(order).pop();
+const recName=x=>x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}　${x.f.unit==='個人'?'個人評価':x.f.who||'評価者未記入'}（保存 ${new Date(x.savedAt).toLocaleString('ja-JP')}）`;
+const snapshot=()=>JSON.stringify([['unit','sid','pid','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort()]);
+const hasInput=()=>Object.keys(st.r).length>0||Object.values(st.n).some(v=>v);
+const unsaved=()=>hasInput()&&st.saved!==snapshot();
+const recorded=()=>!!st.savedId&&st.saved===snapshot()&&(readHist()||[]).some(x=>x.id===st.savedId);
+function changed(){st.pristine=false;save();status()}
+function status(){
+  const h=readHist();
+  $('#state').textContent=h===null?'保存済みの履歴データを読み取れません。上書きを防ぐため、記録の保存を停止しています。':!hasInput()?'':recorded()?'この内容は履歴に記録済みです。':st.pristine?'前回値を引き継いだ状態です（今回の評価はまだ記録していません）。点線の値は未確認です。評価者と評価日を確認してください。':unsaved()?'入力中（この内容はまだ履歴に記録していません）':'';
+  $('#after').hidden=!(h&&recorded());
+  const last=latest(skey(st.f),h||[]),showB=!!(last&&complete(st.f)&&!hasInput()&&!st.base&&Roster.evaluable(roster,st.f.sid));
+  $('#banner').hidden=!showB;if(showB)$('#bannerText').textContent=`同じ対象の前回記録（${last.f.date}）があります。`;
+}
+
+// ---- 名簿と対象の選択 ----
+function options(sel,list,value,blank){
+  sel.textContent='';sel.append(el('option',{value:'',textContent:blank}),...list.map(([v,t])=>el('option',{value:v,textContent:t})));
+  sel.value=list.some(x=>x[0]===value)?value:''
+}
+function syncForm(){
+  const f=st.f,ind=f.unit==='個人',q=$('#sfilter').value.normalize('NFKC').trim().toLowerCase(),all=$('#showStopped').checked;
+  $('#unit').value=f.unit;$('#date').value=f.date||'';$('#who').value=f.who||'';$('#sidLabel').textContent=ind?'所属（法人・事業所）':'法人・事業所';
+  const list=Roster.subjects(roster).filter(s=>s.id===f.sid||((all||!s.stopped)&&(!q||`${s.name} ${s.corp} ${s.id}`.normalize('NFKC').toLowerCase().includes(q))));
+  const opt=list.map(s=>[s.id,`${s.stopped?'【停止中】':''}${s.name}（${s.id}）`]);
+  if(f.sid&&!list.some(s=>s.id===f.sid))opt.unshift([f.sid,`${subjectName(f)}（${f.sid}）`]);
+  options($('#sid'),opt,f.sid,roster?(opt.length?`選んでください（${opt.length}件）`:'該当がありません'):'名簿がありません');
+  $('#sidNote').textContent=f.sid&&roster&&!Roster.evaluable(roster,f.sid)?'この対象は現在、新しい評価を記録できません（停止中または対象外）。過去の記録は履歴で見られます。':'';
+  const ps=(readPersons()||[]).filter(p=>p.sid===f.sid);
+  options($('#pid'),ps.map(p=>[p.id,p.id]),f.pid,!f.sid?'先に所属を選んでください':ps.length?'選んでください':'未作成です');
+  $('#pidRow').hidden=!ind;$('#whoRow').hidden=ind;
+}
+function rosterInfo(offline){
+  $('#rosterInfo').textContent=!roster?'名簿を読み込めません。インターネットに接続して開き直してください。':`名簿 第${roster.revision}版（${roster.updated}更新）`+(offline?'・最新版を取得できないため、前回読み込んだ名簿を使っています':'')+(roster.members.some(m=>m.no.startsWith('9999-'))?'【試験用の名簿】':'');
+}
+async function loadRoster(){
+  try{const c=JSON.parse(localStorage.getItem(CKEY));if(Roster.valid(c))roster=c}catch(e){}
+  if(roster){rosterInfo(false);syncForm();status()}
+  let offline=true;
+  try{const res=await fetch('members.json',{cache:'no-store'});if(res.ok){const d=await res.json();if(Roster.valid(d)){roster=Roster.clean(d);writeKey(CKEY,roster);offline=false}}}catch(e){}
+  rosterInfo(offline);syncForm();status()
+}
+// 対象を変えたとき：自分で入力した内容がなければ、新しい対象の前回値を入れる
+function setSubject(k,v){
+  const replace=!hasInput()||st.pristine||recorded();
+  st.f[k]=v;if(k==='sid'){st.f.pid=''}if(k!=='pid'||v)st.f.org=Roster.find(roster,st.f.sid)?.name||'';
+  $('#msg').textContent='';
+  if(replace){
+    const f={...st.f};st=fresh();st.f=f;
+    const x=complete(f)&&Roster.evaluable(roster,f.sid)?latest(skey(f),readHist()||[]):null;
+    if(x){fillFrom(x);st.f.who=x.f.who}
+    render();save();
+  }else{syncForm();save();status();$('#state').textContent='入力中の内容を残したまま対象を変えました。この対象の評価で間違いないか確認してください。'}
+}
+function fillFrom(x){
+  st.r={...x.r};st.n={...x.n};st.c={};st.cn={};st.base=x.id;st.savedId=null;
+  for(const k in st.r)st.c[k]=true;for(const k in st.n)if(st.n[k])st.cn[k]=true;
+  st.pristine=true;st.saved=snapshot();
+}
+function carryFrom(x){
+  const same=skey(st.f)===skey(x.f),who=x.f.unit==='個人'?'':same&&st.f.who?st.f.who:x.f.who;
+  st=fresh();st.f={...x.f,who,date:today(),org:subjectName(x.f)};fillFrom(x);cur=0;showScreen('form');render();save();window.scrollTo(0,0)
+}
+$('#sid').onchange=e=>setSubject('sid',e.target.value);
+$('#pid').onchange=e=>setSubject('pid',e.target.value);
+$('#unit').onchange=e=>setSubject('unit',e.target.value);
+for(const k of ['date','who'])$('#'+k).oninput=e=>{st.f[k]=e.target.value;const p=st.pristine;save();st.pristine=p;status()};
+$('#sfilter').oninput=$('#showStopped').onchange=()=>syncForm();
+
+// ---- 個人ID ----
+function newPersonId(){const a=new Uint8Array(20),c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';crypto.getRandomValues(a);return 'P-'+[...a].map(n=>c[n%32]).join('').match(/.{5}/g).join('-')}
+const pidSay=t=>$('#state').textContent=t;
+function addPerson(id){
+  const ps=readPersons();if(!ps){pidSay('個人IDの保存データを読み取れません。');return false}
+  if(!ps.some(p=>p.id===id&&p.sid===st.f.sid)&&!writeKey(UKEY,[...ps,{id,sid:st.f.sid,created:new Date().toISOString()}])){pidSay('個人IDを保存できませんでした。');return false}
+  setSubject('pid',id);syncForm();return true
+}
+$('#genP').onclick=async()=>{
+  if(!Roster.evaluable(roster,st.f.sid))return pidSay('先に、利用中の所属を選んでください。');
+  if((readPersons()||[]).some(p=>p.sid===st.f.sid)&&!await ask('この所属には、この端末で作成済みの個人IDがあります。同じ人なら作らずに選んでください。\n別の人用に新しいIDを作りますか？','新しく作る'))return;
+  if(addPerson(newPersonId()))pidSay('個人IDを作成しました。端末の変更に備えて、記録を保存したらバックアップしてください。')
+};
+$('#usePid').onclick=()=>{
+  const id=$('#oldPid').value.normalize('NFKC').trim().toUpperCase();
+  if(!Roster.find(roster,st.f.sid))return pidSay('先に所属を選んでください。');
+  if(!PIDRE.test(id))return pidSay('個人IDの形式が違います。控えた文字を確認してください。');
+  if(addPerson(id)){$('#oldPid').value='';pidSay('入力した個人IDを使います。')}
+};
+$('#copyPid').onclick=()=>{if(!st.f.pid)return pidSay('個人IDを選んでください。');navigator.clipboard?.writeText(st.f.pid).then(()=>pidSay('個人IDをコピーしました。'),()=>pidSay('コピーできませんでした。'))};
+$('#delPid').onclick=async()=>{
+  const id=st.f.pid,sid=st.f.sid;if(!id)return pidSay('個人IDを選んでください。');
+  const h=readHist(),ps=readPersons();if(!h||!ps)return pidSay('保存データを読み取れません。');
+  if(h.some(x=>x.f.pid===id&&x.f.sid===sid))return pidSay('保存した記録があるため、登録から外せません。');
+  if(!await ask(`個人ID ${id} を登録から外します。よろしいですか？`,'外す'))return;
+  writeKey(UKEY,ps.filter(p=>!(p.id===id&&p.sid===sid)));setSubject('pid','');syncForm()
+};
+
+// ---- 入力画面 ----
 let cur=0;
-function show(i){cur=i;document.querySelectorAll('section').forEach((s,j)=>s.hidden=j!==i);[...$('#tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+function show(i){cur=i;document.querySelectorAll('#main section').forEach((s,j)=>s.hidden=j!==i);[...$('#tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
 function progress(){
- const done=items.filter(i=>st.r[i.id]).length;
- const un=items.filter(i=>st.r[i.id]&&st.c[i.id]).length;
- $('#prog').textContent=`回答 ${done} / ${items.length}項目`+(un?`（前回値のまま ${un}）`:'');
- [...$('#tabs').children].forEach((b,j)=>{const a=items.filter(i=>i.ci===j);b.textContent=`基準${j+1}\n${a.filter(i=>st.r[i.id]).length}/${a.length}`;b.style.whiteSpace='pre'})
+  const done=items.filter(i=>st.r[i.id]).length,un=items.filter(i=>st.r[i.id]&&st.c[i.id]).length;
+  $('#prog').textContent=`回答 ${done} / ${items.length}項目`+(un?`（前回値のまま ${un}）`:'');
+  [...$('#tabs').children].forEach((b,j)=>{const a=items.filter(i=>i.ci===j);b.textContent=`基準${j+1}\n${a.filter(i=>st.r[i.id]).length}/${a.length}`;b.style.whiteSpace='pre'})
+}
+const rangeOf=ci=>({ids:items.filter(i=>ci===null||i.ci===ci).map(i=>i.id),sids:(ci===null?subs:DATA[ci].subs).map(s=>s.id),name:ci===null?'評価全体':`基準${ci+1}`});
+function counts(R){return{r:R.ids.filter(i=>st.r[i]).length,n:R.sids.filter(i=>st.n[i]).length}}
+function clearRange(R){for(const i of R.ids){delete st.r[i];delete st.c[i]}for(const s of R.sids){delete st.n[s];delete st.cn[s]}}
+async function resetRange(ci){
+  const R=rangeOf(ci),k=counts(R);
+  if(!k.r&&!k.n){$('#msg').textContent=`${R.name}には、リセットする入力がありません。`;return}
+  if(!await ask(`${R.name}の入力（評価${k.r}件、記述${k.n}件）を空欄にします。本当にリセットしますか？\n\n保存していない今の入力は戻せません。保存済みの記録は消えません。`,'リセットする'))return;
+  clearRange(R);st.savedId=null;changed();render();$('#msg').textContent=`${R.name}をリセットしました。`
+}
+async function refillRange(ci){
+  const R=rangeOf(ci),x=complete(st.f)?latest(skey(st.f),readHist()||[]):null;
+  if(!x){$('#msg').textContent='この対象の保存した記録がありません。';return}
+  const k=counts(R);
+  if((k.r||k.n)&&!await ask(`${R.name}の今の入力（評価${k.r}件、記述${k.n}件）を、最新の記録（${x.f.date}）の値で置き換えます。入れた値は「未確認」になります。よろしいですか？`,'入れ直す'))return;
+  clearRange(R);
+  for(const i of R.ids)if(x.r[i]){st.r[i]=x.r[i];st.c[i]=true}
+  for(const s of R.sids)if(x.n[s]){st.n[s]=x.n[s];st.cn[s]=true}
+  st.base=x.id;st.savedId=null;changed();render();$('#msg').textContent=`${R.name}に${x.f.date}の値を入れました（未確認）。`
+}
+$('#reset').onclick=()=>resetRange(null);
+$('#refillAll').onclick=()=>refillRange(null);
+function rangeButtons(ci){
+  const a=el('button',{type:'button',textContent:`基準${ci+1}に前回値を入れ直す`,onclick:()=>refillRange(ci)});
+  const b=el('button',{type:'button',textContent:`基準${ci+1}をリセット`,onclick:()=>resetRange(ci)});
+  return el('div',{className:'act hbar'},a,b)
 }
 function render(){
- $('#main').textContent='';$('#tabs').textContent='';
- DATA.forEach((c,ci)=>{
-  const b=el('button',{type:'button'});b.onclick=()=>{show(ci);$('#main').scrollIntoView()};$('#tabs').append(b);
-  const sec=el('section',{},el('h2',{textContent:`${c.id}. ${c.title}`}),el('p',{textContent:'目的：'+c.purpose}));
-  c.subs.forEach(s=>{
-   sec.append(el('h3',{textContent:`${s.id}. サブ基準：${s.title}`}));
-   s.items.forEach(it=>{
-    const box=el('div',{className:'item',id:'i'+it.id},el('div',{textContent:`${it.id}. ${it.s}`}),el('div',{className:'m',textContent:it.m}),
-      el('div',{className:'ends'},el('span',{textContent:'未実施'}),el('span',{textContent:it.hi})));
-    const btns=[],base=getRec(st.base),pl=el('div',{className:'prev'});
-    const paint=()=>{btns.forEach(y=>{y.setAttribute('aria-pressed',st.r[it.id]===y.dataset.v);y.classList.toggle('carried',!!st.c[it.id])});
-      pl.textContent='';if(!base)return;pl.append(`前回（${base.f.date}）：${label(base.r[it.id])}`);
-      if(st.c[it.id])pl.append(el('span',{className:'warn',textContent:'　未確認：同じ値のタップで確認'}));
-      else if(base.r[it.id]!==st.r[it.id])pl.append(`　→ 今回：${label(st.r[it.id])}`)};
-    const mk=(v,label,cls)=>{const x=el('button',{type:'button',textContent:label,className:cls||''});x.dataset.v=v;x.setAttribute('aria-pressed',st.r[it.id]===v);
-      x.onclick=()=>{if(st.c[it.id]){delete st.c[it.id];st.r[it.id]=v}else if(st.r[it.id]===v)delete st.r[it.id];else st.r[it.id]=v;paint();changed();progress()};btns.push(x);return x};
-    const row=el('div',{className:'scale'});for(let n=1;n<=10;n++)row.append(mk(String(n),String(n)));
-    box.append(row,mk('NA','該当なし','na'),pl);paint();sec.append(box)
+  st.f.date??=today();st.f.unit??='事業所';st.f.sid??='';
+  $('#main').textContent='';$('#tabs').textContent='';
+  const base=getRec(st.base);
+  DATA.forEach((c,ci)=>{
+   const b=el('button',{type:'button'});b.onclick=()=>{show(ci);$('#main').scrollIntoView()};$('#tabs').append(b);
+   const sec=el('section',{},el('h2',{textContent:`${c.id}. ${c.title}`}),el('p',{textContent:'目的：'+c.purpose}),rangeButtons(ci));
+   c.subs.forEach(s=>{
+    sec.append(el('h3',{textContent:`${s.id}. サブ基準：${s.title}`}));
+    s.items.forEach(it=>{
+     const box=el('div',{className:'item',id:'i'+it.id},el('div',{textContent:`${it.id}. ${it.s}`}),el('div',{className:'m',textContent:it.m}),
+       el('div',{className:'ends'},el('span',{textContent:'未実施'}),el('span',{textContent:it.hi})));
+     const btns=[],pl=el('div',{className:'prev'});
+     const paint=()=>{btns.forEach(y=>{y.setAttribute('aria-pressed',st.r[it.id]===y.dataset.v);y.classList.toggle('carried',!!st.c[it.id])});
+       pl.textContent='';if(!base)return;pl.append(`前回（${base.f.date}）：${label(base.r[it.id])}`);
+       if(st.c[it.id])pl.append(el('span',{className:'warn',textContent:'　未確認：同じ値のタップで確認'}));
+       else if(base.r[it.id]!==st.r[it.id])pl.append(`　→ 今回：${label(st.r[it.id])}`)};
+     const mk=(v,text,cls)=>{const x=el('button',{type:'button',textContent:text,className:cls||''});x.dataset.v=v;
+       x.onclick=()=>{if(st.c[it.id]){delete st.c[it.id];st.r[it.id]=v}else if(st.r[it.id]===v)delete st.r[it.id];else st.r[it.id]=v;paint();changed();progress()};btns.push(x);return x};
+     const row=el('div',{className:'scale'});for(let n=1;n<=10;n++)row.append(mk(String(n),String(n)));
+     box.append(row,mk('NA','該当なし','na'),pl);paint();sec.append(box)
+    });
+    const ta=el('textarea',{rows:4,value:st.n[s.id]||''}),pv=el('div',{className:'pv',textContent:ta.value});
+    const cn=el('div',{className:'prev warn'});
+    if(st.cn[s.id]){const ok=el('button',{type:'button',textContent:'この記述のままでよい'});ok.onclick=()=>{delete st.cn[s.id];cn.textContent='';changed()};cn.append('前回の記述を引き継いでいます（未確認） ',ok)}
+    ta.oninput=()=>{st.n[s.id]=pv.textContent=ta.value;delete st.cn[s.id];cn.textContent='';changed()};
+    sec.append(el('label',{},el('p',{className:'m',textContent:'備考と考察：'}),ta),cn,pv)
    });
-   const ta=el('textarea',{rows:4,value:st.n[s.id]||''}),pv=el('div',{className:'pv',textContent:ta.value});
-   const cn=el('div',{className:'prev warn'});
-   if(st.cn[s.id]){const ok=el('button',{type:'button',textContent:'この記述のままでよい'});ok.onclick=()=>{delete st.cn[s.id];cn.textContent='';changed()};cn.append('前回の記述を引き継いでいます（未確認） ',ok)}
-   ta.oninput=()=>{st.n[s.id]=pv.textContent=ta.value;delete st.cn[s.id];cn.textContent='';changed()};
-   sec.append(el('label',{},el('p',{className:'m',textContent:'備考と考察：'}),ta),cn,pv)
+   sec.append(rangeButtons(ci));
+   const nav=el('div',{className:'act'});
+   if(ci<DATA.length-1){const nx=el('button',{type:'button',textContent:`基準${ci+2}へ進む →`});nx.onclick=()=>{show(ci+1);$('#main').scrollIntoView()};nav.append(nx)}
+   sec.append(nav);$('#main').append(sec)
   });
-  const nav=el('div',{className:'act'});
-  if(ci<DATA.length-1){const nx=el('button',{type:'button',textContent:`基準${ci+2}へ進む →`});nx.onclick=()=>{show(ci+1);$('#main').scrollIntoView()};nav.append(nx)}
-  sec.append(nav);$('#main').append(sec)
- });
- st.f.date??=today();st.f.unit??='事業所';
- syncForm();show(cur);progress();status()
+  syncForm();show(cur);progress();status()
 }
 $('#next').onclick=()=>{const t=items.find(i=>!st.r[i.id]||st.c[i.id]);if(!t){$('#msg').textContent='全項目が回答・確認済みです。';$('#msg').scrollIntoView();return}show(t.ci);document.getElementById('i'+t.id).scrollIntoView()};
+
+// ---- CSVとダウンロード ----
+const csvRows=rows=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')};
 function csvText(list){
- const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
- const rows=[['記録ID','保存日時','版','評価単位','施設ID','個人ID','組織・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
- for(const x of list){const base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.f.unit||'事業所',x.f.fid||'',x.f.pid||'',x.f.org||'',x.f.date||'',x.f.who||''];
-  DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
-   s.items.forEach(i=>{const v=x.r[i.id];rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,v==='NA'?'該当なし':v||'',!v?'':x.c[i.id]?'前回値のまま':'確認済み',''])});
-   rows.push([...base,'備考',s.id,cn,sn,'','','',!x.n[s.id]?'':x.cn[s.id]?'前回値のまま':'確認済み',x.n[s.id]||''])}))}
- return '\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')
+  const rows=[['記録ID','保存日時','版','評価単位','対象ID','会員番号','枝番','個人ID','法人・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
+  for(const x of list){const sid=x.f.sid||'',base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.f.unit,sid,sid.slice(0,9),sid.slice(10),x.f.unit==='個人'?x.f.pid||'':'',x.f.org||'',x.f.date||'',x.f.unit==='個人'?'':x.f.who||''];
+   DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
+    s.items.forEach(i=>{const v=x.r[i.id];rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,v==='NA'?'該当なし':v||'',!v?'':x.c[i.id]?'前回値のまま':'確認済み',''])});
+    rows.push([...base,'備考',s.id,cn,sn,'','','',!x.n[s.id]?'':x.cn[s.id]?'前回値のまま':'確認済み',x.n[s.id]||''])}))}
+  return csvRows(rows)
 }
 let dl=null;const hosted=!!(window.claude&&window.claude.use);
 if(hosted){$('#csv').hidden=true;window.claude.use('downloads').then(d=>{dl=d;$('#csv').hidden=!d})}else $('#print').hidden=false;
+if(hosted)$('#adminLink').hidden=true; // 試験版（claude.ai上）では管理ページを開かない
 $('#print').onclick=()=>window.print();
 async function download(filename,data,type,msg){
- try{if(dl)await dl.save({filename,data});else{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type})),download:filename});document.body.append(a);a.click();a.remove()}}
- catch(e){$(msg).textContent='保存できませんでした（キャンセルされた可能性があります）。'}
+  try{if(dl)await dl.save({filename,data});else{const a=el('a',{href:URL.createObjectURL(new Blob([data],{type})),download:filename});document.body.append(a);a.click();a.remove()}}
+  catch(e){$(msg).textContent='保存できませんでした（キャンセルされた可能性があります）。'}
 }
 $('#csv').onclick=()=>download(`HPH自己評価_${$('#date').value||today()}.csv`,csvText([st]),'text/csv','#msg');
-let armed;
-$('#reset').onclick=e=>{const b=e.target;if(!armed){b.textContent='もう一度押すと消去します';armed=setTimeout(()=>{armed=0;b.textContent='入力中の内容を消去'},4000);return}
- clearTimeout(armed);armed=0;b.textContent='入力中の内容を消去';st=fresh();cur=0;render();save();$('#msg').textContent='入力中の内容を消去しました（保存済みの履歴は残っています）。'};
-// ---- 履歴 ----
-function readHist(){ // 壊れた保存データは上書きしない
- try{const t=localStorage.getItem(HKEY);if(!t)return[];const a=JSON.parse(t);return Array.isArray(a)&&a.every(validRec)?a:null}catch(e){return null}
-}
-function writeHist(a){try{localStorage.setItem(HKEY,JSON.stringify(a));return true}catch(e){return false}}
-function isObj(o){return !!o&&typeof o==='object'&&!Array.isArray(o)}
-function validRec(x){
- return isObj(x)&&typeof x.id==='string'&&!!x.id&&typeof x.savedAt==='string'&&x.ver===VER&&isObj(x.f)&&isObj(x.r)&&isObj(x.n)&&isObj(x.c)&&isObj(x.cn)
-  &&['unit','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)&&['fid','pid'].every(k=>x.f[k]===undefined||typeof x.f[k]==='string')
-  &&Object.values(x.r).every(v=>/^([1-9]|10|NA)$/.test(v)&&typeof v==='string')&&Object.values(x.n).every(v=>typeof v==='string')
-}
-function getRec(id){return id?(readHist()||[]).find(x=>x.id===id):null}
-function label(v){return v==='NA'?'該当なし':v||'未回答'}
-const norm=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ');
-const skey=f=>f.fid?JSON.stringify([f.unit||'事業所','id',f.fid,f.unit==='個人'?f.pid||'':'']):JSON.stringify([f.unit||'事業所',norm(f.org),f.unit==='個人'?norm(f.who):'']);
-const complete=f=>!!f.fid&&(f.unit!=='個人'||!!f.pid);
-function sname(f){
- if(!f.fid)return `【以前の形式】${f.unit}：${f.org}${f.unit==='個人'?' / '+f.who:''}`;
- const n=(readReg()?.facilities.find(x=>x.id===f.fid)?.name)||f.org;
- return f.unit==='個人'?`個人：${f.pid}／${n}（${f.fid}）`:`事業所：${n}（${f.fid}）`
-}
-const order=(a,b)=>a.f.date.localeCompare(b.f.date)||a.savedAt.localeCompare(b.savedAt);
-const recName=x=>x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}　${x.f.unit==='個人'&&x.f.fid?'個人評価':x.f.who||'評価者未記入'}（保存 ${new Date(x.savedAt).toLocaleString('ja-JP')}）`;
-const snapshot=()=>JSON.stringify([['unit','fid','pid','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort()]);
-const hasInput=()=>Object.keys(st.r).length>0||Object.values(st.n).some(v=>v);
-const unsaved=()=>hasInput()&&st.saved!==snapshot();
-function changed(){save();status()}
-function status(){
- const h=readHist();
- $('#state').textContent=h===null?'保存済みの履歴データを読み取れません。上書きを防ぐため、記録の保存を停止しています。':!hasInput()?'':unsaved()?'入力中（この内容はまだ履歴に記録していません）':st.savedId?'この内容は履歴に記録済みです。':'前回値を引き継いだ状態です（今回の評価はまだ記録していません）。';
- const last=latest(skey(st.f),h||[]);
- const showB=!!(last&&complete(st.f)&&!hasInput()&&!st.base);
- $('#banner').hidden=!showB;if(showB)$('#bannerText').textContent=`同じ対象の前回記録（${last.f.date}）があります。`;
-}
-function latest(k,h){return h.filter(x=>skey(x.f)===k).sort(order).pop()}
-// 2回押しで実行する
-function twice(btn,warn,fn){
- if(btn.dataset.armed){clearTimeout(+btn.dataset.armed);delete btn.dataset.armed;btn.textContent=btn.dataset.label;fn();return}
- btn.dataset.label=btn.textContent;btn.textContent=warn;
- btn.dataset.armed=setTimeout(()=>{delete btn.dataset.armed;btn.textContent=btn.dataset.label},5000)
-}
-const confirmIf=(cond,btn,warn,fn)=>cond||btn.dataset.armed?twice(btn,warn,fn):fn();
-function carryFrom(x){
- const who=x.f.unit==='個人'?'':st.f.who&&skey(st.f)===skey(x.f)?st.f.who:x.f.who;
- st=fresh();st.f={...x.f,who,date:today()};st.r={...x.r};st.n={...x.n};st.base=x.id;
- for(const k in st.r)st.c[k]=true;for(const k in st.n)if(st.n[k])st.cn[k]=true;
- st.saved=snapshot();cur=0;closeHist();render();save();
- $('#msg').textContent='';$('#state').textContent=`${x.f.date}の値を引き継ぎました。点線の値は未確認です。評価者と評価日を確認してください。`;window.scrollTo(0,0)
-}
+
+// ---- 記録の保存 ----
 $('#carry').onclick=()=>{const x=latest(skey(st.f),readHist()||[]);if(x)carryFrom(x)};
 $('#commit').onclick=e=>{
- const b=e.target,say=t=>$('#state').textContent=t;
- const reg=readReg();if(!reg)return say('施設・個人の登録データを読み取れないため、記録できません。');
- if(!registered(reg,st.f))return say('登録済みの施設・事業所（個人評価では個人IDも）を選んでください。');
- if(!st.f.date)return say('評価日を入力してください。');
- if(!hasInput())return say('評価がまだ入力されていません。');
- const h=readHist();if(h===null)return status();
- if(st.saved===snapshot()&&h.some(x=>x.id===st.savedId))return say('同じ内容は記録済みです。');
- const miss=items.filter(i=>!st.r[i.id]).length,un=items.filter(i=>st.c[i.id]).length+Object.keys(st.cn).length;
- const src=getRec(st.base),other=!!src&&skey(src.f)!==skey(st.f);
- const target=sname(st.f),key=skey(st.f);
- if(b.dataset.armed&&b.dataset.key!==key){clearTimeout(+b.dataset.armed);delete b.dataset.armed;b.textContent=b.dataset.label}
- b.dataset.key=key;
- twice(b,(other?'引き継ぎ元と対象が違います。':'')+`${target} に記録（未回答${miss}・未確認${un}）。もう一度押す`,()=>{
-  if(skey(st.f)!==key)return say('対象が変わったため、記録を中止しました。');
-  const now=readHist();if(now===null)return status();
-  const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,f:{unit:st.f.unit,fid:st.f.fid,pid:st.f.unit==='個人'?st.f.pid:'',org:readReg().facilities.find(x=>x.id===st.f.fid).name,date:st.f.date,who:st.f.unit==='個人'?'':st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
-  if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
-  st.saved=snapshot();st.savedId=id;save();status();say('履歴に記録しました。「履歴・差分・バックアップ」からバックアップしてください。')
- })
+  const b=e.target,say=t=>$('#state').textContent=t;
+  if(!roster)return say('名簿を読み込めていないため、記録できません。');
+  if(!st.f.sid)return say('法人・事業所を選んでください。');
+  if(!Roster.evaluable(roster,st.f.sid))return say('この対象は現在、新しい評価を記録できません（停止中または対象外）。');
+  if(st.f.unit==='個人'&&!(readPersons()||[]).some(p=>p.sid===st.f.sid&&p.id===st.f.pid))return say('個人IDを選ぶか、作成してください。');
+  if(!st.f.date)return say('評価日を入力してください。');
+  if(!hasInput())return say('評価がまだ入力されていません。');
+  const h=readHist();if(h===null)return status();
+  if(recorded())return say('同じ内容は記録済みです。');
+  const miss=items.filter(i=>!st.r[i.id]).length,un=items.filter(i=>st.c[i.id]).length+Object.keys(st.cn).length;
+  const src=getRec(st.base),other=!!src&&skey(src.f)!==skey(st.f),key=skey(st.f);
+  if(b.dataset.armed&&b.dataset.key!==key){clearTimeout(+b.dataset.armed);delete b.dataset.armed;b.textContent=b.dataset.label}
+  b.dataset.key=key;
+  twice(b,(other?'引き継ぎ元と対象が違います。':'')+`${sname(st.f)} に記録（未回答${miss}・未確認${un}）。もう一度押す`,()=>{
+   if(skey(st.f)!==key)return say('対象が変わったため、記録を中止しました。');
+   const now=readHist();if(now===null)return status();
+   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+   const ind=st.f.unit==='個人';
+   const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,rosterRevision:roster.revision,f:{unit:st.f.unit,sid:st.f.sid,pid:ind?st.f.pid:'',org:Roster.find(roster,st.f.sid).name,date:st.f.date,who:ind?'':st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
+   if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
+   st.saved=snapshot();st.savedId=id;st.pristine=false;save();status();say('履歴に記録しました。バックアップも書き出してください。続けてAIで分析できます。')
+  })
 };
+$('#goAi').onclick=()=>openAi(st.savedId,'form');
+$('#goNext').onclick=()=>{const x=getRec(st.savedId);if(x){carryFrom(x);$('#msg').textContent=''}};
+
+// ---- 画面の切り替え ----
+function showScreen(n){
+  const form=n==='form';
+  for(const e of [$('#form'),document.querySelector('nav'),$('#main'),$('#footAct'),$('#msg')])e.hidden=!form;
+  $('#hist').hidden=n!=='hist';$('#ai').hidden=n!=='ai';
+}
 // ---- 履歴画面 ----
-const formEls=()=>[document.querySelector('nav'),$('#main'),document.querySelector('footer'),...document.querySelectorAll('header label,header .hbar,#state,#banner,#legacy')];
 let selKey='';
-function openHist(){formEls().forEach(e=>e.hidden=true);$('#hist').hidden=false;$('#hmsg').textContent='';selKey=skey(st.f);drawHist();window.scrollTo(0,0)}
-function closeHist(){$('#hist').hidden=$('#reg').hidden=true;formEls().forEach(e=>e.hidden=false);syncForm();status()}
-$('#openHist').onclick=openHist;$('#closeHist').onclick=closeHist;
+function openHist(){showScreen('hist');$('#hmsg').textContent='';selKey=skey(st.f);drawHist();window.scrollTo(0,0)}
+$('#openHist').onclick=openHist;$('#closeHist').onclick=()=>{showScreen('form');render();window.scrollTo(0,0)};
 function drawHist(){
- const h=readHist(),sel=$('#subject');sel.textContent='';$('#records').textContent='';
- if(h===null){$('#hmsg').textContent='保存済みの履歴データを読み取れません。データは変更していません。'}
- const keys=new Map((h||[]).slice().sort(order).map(x=>[skey(x.f),sname(x.f)]));
- if(!keys.has(selKey))selKey=keys.keys().next().value||'';
- for(const[k,v]of keys)sel.append(el('option',{value:k,textContent:v}));
- sel.value=selKey;sel.onchange=()=>{selKey=sel.value;drawHist()};
- const list=(h||[]).filter(x=>skey(x.f)===selKey).sort(order);
- const legacy=!!list.length&&!list[0].f.fid;
- $('#startNew').disabled=!list.length||legacy;
- $('#sBackup').disabled=$('#sCsv').disabled=!list.length;
- if(legacy)$('#records').append(el('p',{className:'warn',textContent:'前回値を引き継ぐには、「施設・個人の登録と管理」で登録済みの対象に割り当ててください。'}));
- if(!list.length)$('#records').append(el('p',{textContent:'記録はまだありません。'}));
- list.slice().reverse().forEach(x=>{
-  const del=el('button',{type:'button',textContent:'この記録を削除'});
-  del.onclick=()=>twice(del,'もう一度押すと削除（元に戻せません）',()=>{const now=readHist();if(now&&writeHist(now.filter(y=>y.id!==x.id)))drawHist();else $('#hmsg').textContent='削除できませんでした。'});
-  const csv=el('button',{type:'button',textContent:'CSV'});csv.onclick=()=>download(`HPH自己評価_${x.f.date}_${x.id}.csv`,csvText([x]),'text/csv','#hmsg');
-  $('#records').append(el('div',{className:'card'},el('div',{textContent:recName(x)}),el('div',{className:'prev',textContent:`回答 ${Object.keys(x.r).length}/${items.length}　前回値のまま ${Object.keys(x.c).length}`}),el('div',{className:'act'},csv,del)))
- });
- const cmp=list.slice();
- if(unsaved()&&skey(st.f)===selKey)cmp.push({...st,id:'',savedAt:''});
- for(const[id,idx]of[['from',cmp.length-2],['to',cmp.length-1]]){
-  const s=$('#'+id);s.textContent='';cmp.forEach((x,i)=>s.append(el('option',{value:i,textContent:recName(x)})));
-  s.value=String(Math.max(idx,0));s.onchange=()=>drawDiff(cmp)
- }
- drawDiff(cmp)
+  const h=readHist(),sel=$('#subject');sel.textContent='';$('#records').textContent='';
+  if(h===null)$('#hmsg').textContent='保存済みの履歴データを読み取れません。データは変更していません。';
+  const keys=new Map((h||[]).slice().sort(order).map(x=>[skey(x.f),sname(x.f)]));
+  if(!keys.has(selKey))selKey=keys.keys().next().value||'';
+  for(const[k,v]of keys)sel.append(el('option',{value:k,textContent:v}));
+  sel.value=selKey;sel.onchange=()=>{selKey=sel.value;drawHist()};
+  const list=(h||[]).filter(x=>skey(x.f)===selKey).sort(order);
+  const can=!!list.length&&Roster.evaluable(roster,list[0].f.sid);
+  $('#startNew').disabled=!can;$('#sBackup').disabled=$('#sCsv').disabled=!list.length;
+  if(list.length&&!can)$('#records').append(el('p',{className:'warn',textContent:'この対象は停止中または対象外のため、新しい評価は始められません。閲覧・差分・書き出しはできます。'}));
+  if(!list.length)$('#records').append(el('p',{textContent:'記録はまだありません。'}));
+  const ais=readAi()||[];
+  list.slice().reverse().forEach(x=>{
+   const n=ais.filter(a=>a.recordId===x.id).length;
+   const ai=el('button',{type:'button',textContent:n?`AI分析（回答${n}件）`:'AI分析',onclick:()=>openAi(x.id,'hist')});
+   const csv=el('button',{type:'button',textContent:'CSV',onclick:()=>download(`HPH自己評価_${x.f.date}_${x.id}.csv`,csvText([x]),'text/csv','#hmsg')});
+   const del=el('button',{type:'button',textContent:'この記録を削除'});
+   del.onclick=async()=>{
+     if(!await ask(`${x.f.date}の記録を削除します${n?`（保存したAIの回答${n}件も削除します）`:''}。元に戻せません。よろしいですか？`,'削除する'))return;
+     const now=readHist(),a=readAi();if(now&&a&&writeHist(now.filter(y=>y.id!==x.id))){writeKey(AKEY,a.filter(y=>y.recordId!==x.id));drawHist()}else $('#hmsg').textContent='削除できませんでした。'};
+   $('#records').append(el('div',{className:'card'},el('div',{textContent:recName(x)}),el('div',{className:'prev',textContent:`回答 ${Object.keys(x.r).length}/${items.length}　前回値のまま ${Object.keys(x.c).length}`}),el('div',{className:'act'},ai,csv,del)))
+  });
+  const cmp=list.slice();
+  if(unsaved()&&!st.pristine&&skey(st.f)===selKey)cmp.push({...st,id:'',savedAt:''});
+  for(const[id,idx]of[['from',cmp.length-2],['to',cmp.length-1]]){
+   const s=$('#'+id);s.textContent='';cmp.forEach((x,i)=>s.append(el('option',{value:i,textContent:recName(x)})));
+   s.value=String(Math.max(idx,0));s.onchange=()=>{drawDiff(cmp);drawCompare(cmp)}
+  }
+  drawDiff(cmp);drawAnalysis(list,cmp)
 }
 function drawDiff(cmp){
- const out=$('#diff');out.textContent='';
- if(cmp.length<2){out.append(el('p',{textContent:'同じ対象の記録が2件以上になると、差分を表示します。'}));return}
- const a=cmp[+$('#from').value],b=cmp[+$('#to').value];
- if(a===b){out.append(el('p',{textContent:'異なる2件を選んでください。'}));return}
- const g={'上昇':[],'低下':[],'「該当なし」との切り替え':[],'新たに回答':[],'未回答になった':[]};let same=0,both=0,carried=0;
- for(const i of items){
-  const x=a.r[i.id],y=b.r[i.id];if(y&&b.c[i.id])carried++;
-  if(x===y){if(x)same++;else both++;continue}
-  const k=!x?'新たに回答':!y?'未回答になった':x==='NA'||y==='NA'?'「該当なし」との切り替え':+y>+x?'上昇':'低下';
-  g[k].push({i,text:`${label(x)} → ${label(y)}${x&&y&&x!=='NA'&&y!=='NA'?`（${+y>+x?'+':''}${y-x}）`:''}${b.c[i.id]?'（比較先は未確認）':''}`})
- }
- out.append(el('p',{textContent:Object.entries(g).map(([k,v])=>`${k} ${v.length}`).concat(`変化なし ${same}`,`両方未回答 ${both}`).join('、')}));
- if(carried)out.append(el('p',{className:'warn',textContent:`比較先には前回値のままの項目が${carried}件あります。「変化なし」は再評価した結果とは限りません。`}));
- for(const[k,v]of Object.entries(g)){if(!v.length)continue;
-  out.append(el('h3',{textContent:`${k}（${v.length}）`}),el('ul',{},...v.map(d=>el('li',{},el('b',{textContent:`${d.i.id}　${d.text}`}),el('div',{className:'prev',textContent:d.i.s.items.find(x=>x.id===d.i.id).s})))))}
- const notes=DATA.flatMap(c=>c.subs).filter(s=>(a.n[s.id]||'')!==(b.n[s.id]||''));
- if(notes.length){out.append(el('h3',{textContent:`備考と考察の変更（${notes.length}）`}));
-  for(const s of notes)out.append(el('div',{className:'card'},el('b',{textContent:`${s.id}. ${s.title}`}),el('div',{textContent:'前：'+(a.n[s.id]||'（なし）'),style:'white-space:pre-wrap'}),el('div',{textContent:'後：'+(b.n[s.id]||'（なし）'),style:'white-space:pre-wrap'})))}
+  const out=$('#diff');out.textContent='';
+  if(cmp.length<2){out.append(el('p',{textContent:'同じ対象の記録が2件以上になると、差分を表示します。'}));return}
+  const a=cmp[+$('#from').value],b=cmp[+$('#to').value];
+  if(a===b){out.append(el('p',{textContent:'異なる2件を選んでください。'}));return}
+  const g={'上昇':[],'低下':[],'「該当なし」との切り替え':[],'新たに回答':[],'未回答になった':[]};let same=0,both=0,carried=0;
+  for(const i of items){
+   const x=a.r[i.id],y=b.r[i.id];if(y&&b.c[i.id])carried++;
+   if(x===y){if(x)same++;else both++;continue}
+   const k=!x?'新たに回答':!y?'未回答になった':x==='NA'||y==='NA'?'「該当なし」との切り替え':+y>+x?'上昇':'低下';
+   g[k].push({i,text:`${label(x)} → ${label(y)}${x&&y&&x!=='NA'&&y!=='NA'?`（${+y>+x?'+':''}${y-x}）`:''}${b.c[i.id]?'（比較先は未確認）':''}`})
+  }
+  out.append(el('p',{textContent:Object.entries(g).map(([k,v])=>`${k} ${v.length}`).concat(`変化なし ${same}`,`両方未回答 ${both}`).join('、')}));
+  if(carried)out.append(el('p',{className:'warn',textContent:`比較先には前回値のままの項目が${carried}件あります。「変化なし」は再評価した結果とは限りません。`}));
+  for(const[k,v]of Object.entries(g)){if(!v.length)continue;
+   out.append(el('h3',{textContent:`${k}（${v.length}）`}),el('ul',{},...v.map(d=>el('li',{},el('b',{textContent:`${d.i.id}　${d.text}`}),el('div',{className:'prev',textContent:d.i.text})))))}
+  const notes=subs.filter(s=>(a.n[s.id]||'')!==(b.n[s.id]||''));
+  if(notes.length){out.append(el('h3',{textContent:`備考と考察の変更（${notes.length}）`}));
+   for(const s of notes)out.append(el('div',{className:'card'},el('b',{textContent:`${s.id}. ${s.title}`}),el('div',{textContent:'前：'+(a.n[s.id]||'（なし）'),style:'white-space:pre-wrap'}),el('div',{textContent:'後：'+(b.n[s.id]||'（なし）'),style:'white-space:pre-wrap'})))}
 }
-$('#startNew').onclick=e=>{const x=latest(selKey,readHist()||[]);if(x)confirmIf(unsaved(),e.target,'未記録の入力は消えます。もう一度押すと開始',()=>carryFrom(x))};
-$('#blank').onclick=e=>confirmIf(unsaved(),e.target,'未記録の入力は消えます。もう一度押すと開始',()=>{st=fresh();cur=0;closeHist();render();save();window.scrollTo(0,0)});
-function exportBackup(name,records,subjects,extra){download(name,JSON.stringify({app:'hph2020-self-assessment',ver:VER,subjects,records,...extra}),'application/json','#hmsg')}
-$('#backup').onclick=()=>{const h=readHist(),g=readReg();if(!h||!g){$('#hmsg').textContent='保存データを読み取れないため、書き出せません。';return}exportBackup(`HPH自己評価_全対象バックアップ_${today()}.json`,h,g,{draft:st})};
+$('#startNew').onclick=async()=>{const x=latest(selKey,readHist()||[]);if(x&&(!unsaved()||st.pristine||await ask('入力中の未記録の内容は消えます。新しい評価を始めますか？','始める')))carryFrom(x)};
+$('#blank').onclick=async()=>{if(unsaved()&&!st.pristine&&!await ask('入力中の未記録の内容は消えます。白紙の評価を始めますか？','始める'))return;st=fresh();cur=0;showScreen('form');render();save();window.scrollTo(0,0)};
+
+// ---- バックアップ ----
+function exportBackup(name,records,persons,extra){
+  const a=readAi();if(!a){$('#hmsg').textContent='AIの回答の保存データを読み取れないため、書き出せません。';return}
+  const ids=new Set(records.map(x=>x.id));
+  download(name,JSON.stringify({app:'hph2020-self-assessment',format:2,ver:VER,persons,records,ai:a.filter(x=>ids.has(x.recordId)),...extra}),'application/json','#hmsg')
+}
+$('#backup').onclick=()=>{const h=readHist(),p=readPersons();if(!h||!p){$('#hmsg').textContent='保存データを読み取れないため、書き出せません。';return}exportBackup(`HPH自己評価_全対象バックアップ_${today()}.json`,h,p,{draft:st})};
 const subjectRecs=()=>(readHist()||[]).filter(x=>skey(x.f)===selKey).sort(order);
 $('#sBackup').onclick=()=>{
- const list=subjectRecs(),g=readReg();if(!list.length||!g)return;const f=list[0].f;
- const sub={facilities:g.facilities.filter(x=>x.id===f.fid),persons:f.unit==='個人'?g.persons.filter(x=>x.fid===f.fid&&x.id===f.pid):[]};
- exportBackup(`HPH自己評価_${f.fid||'旧形式'}${f.unit==='個人'&&f.pid?'_'+f.pid:''}_${today()}.json`,list,sub)
+  const list=subjectRecs(),p=readPersons();if(!list.length||!p)return;const f=list[0].f;
+  exportBackup(`HPH自己評価_${f.sid}${f.unit==='個人'?'_'+f.pid.slice(0,7):''}_${today()}.json`,list,f.unit==='個人'?p.filter(x=>x.sid===f.sid&&x.id===f.pid):[])
 };
 $('#sCsv').onclick=()=>{const list=subjectRecs();if(list.length)download(`HPH自己評価_対象別履歴_${today()}.csv`,csvText(list),'text/csv','#hmsg')};
 $('#allcsv').onclick=()=>{const h=readHist();if(!h||!h.length){$('#hmsg').textContent='保存済みの記録がありません。';return}download(`HPH自己評価_全履歴_${today()}.csv`,csvText(h.slice().sort(order)),'text/csv','#hmsg')};
 $('#restore').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;let msg;
- try{
-  const d=JSON.parse(await f.text());
-  if(d.app!=='hph2020-self-assessment'||!Array.isArray(d.records)||!d.records.every(validRec))throw 0;
-  const sub=d.subjects??{facilities:[],persons:[]};if(!validReg(sub))throw 0;
-  const h=readHist(),g=readReg();if(h===null||!g)throw 0;
-  const next=JSON.parse(JSON.stringify(g)),clash=new Set();
-  const addF=(id,name)=>{const cur=next.facilities.find(x=>x.id===id);if(!cur)next.facilities.push({id,name});else if(norm(cur.name)!==norm(name))clash.add(`${id}（この端末「${cur.name}」／ファイル「${name}」）`)};
-  const addP=(fid,id)=>{if(!next.persons.some(x=>x.fid===fid&&x.id===id))next.persons.push({fid,id})};
-  sub.facilities.forEach(x=>addF(x.id,x.name));sub.persons.forEach(x=>addP(x.fid,x.id));
-  // 登録情報にないIDを記録だけが持つ場合は、記録から登録を補う
-  for(const x of d.records){if(!x.f.fid)continue;if(!next.facilities.some(y=>y.id===x.f.fid))addF(x.f.fid,x.f.org);if(x.f.unit==='個人')addP(x.f.fid,x.f.pid||'')}
-  const ids=new Set(h.map(x=>x.id)),add=d.records.filter(x=>!ids.has(x.id)&&ids.add(x.id));
-  if(clash.size)msg=`読み込みを中止しました。同じ施設IDで名称が違います：${[...clash].join('、')}。同じ施設なら、この端末の登録名をファイル側に合わせてから読み込んでください。別の施設なら、混ざるため読み込まないでください。`;
-  else if(!validReg(next))throw 0;
-  else if(!writeReg(next))msg='保存できませんでした。';
-  else if(!writeHist([...h,...add])){writeReg(g);msg='保存できませんでした。'}
-  else msg=`${add.length}件を追加しました（重複 ${d.records.length-add.length}件）。入力中の内容は変更していません。`;
- }catch(x){msg='読み込めませんでした。このツールで書き出したバックアップか確認してください。記録は変更していません。'}
- e.target.value='';drawHist();$('#hmsg').textContent=msg
+  const file=e.target.files[0];if(!file)return;let msg;
+  try{
+   const d=JSON.parse(await file.text());
+   if(d.app!=='hph2020-self-assessment')throw 0;
+   if(d.format!==2)msg='旧版のバックアップは、この版では読み込みません（旧版のデータは試験データの扱いです）。';
+   else{
+    const persons=d.persons??[],ai=d.ai??[];
+    if(!Array.isArray(d.records)||!d.records.every(validRec)||!Array.isArray(persons)||!persons.every(validPerson)||!Array.isArray(ai)||!ai.every(validAi))throw 0;
+    const h=readHist(),p=readPersons(),a=readAi();if(!h||!p||!a)throw 0;
+    const ids=new Set(h.map(x=>x.id)),add=d.records.filter(x=>!ids.has(x.id)&&ids.add(x.id));
+    const nextP=p.slice();
+    for(const x of [...persons,...d.records.filter(x=>x.f.unit==='個人').map(x=>({id:x.f.pid,sid:x.f.sid,created:x.savedAt}))])if(!nextP.some(y=>y.id===x.id&&y.sid===x.sid))nextP.push({id:x.id,sid:x.sid,created:x.created});
+    const aids=new Set(a.map(x=>x.id)),addA=ai.filter(x=>ids.has(x.recordId)&&!aids.has(x.id)&&aids.add(x.id));
+    if(!writeKey(UKEY,nextP))msg='保存できませんでした。';
+    else if(!writeKey(AKEY,[...a,...addA])){writeKey(UKEY,p);msg='保存できませんでした。'}
+    else if(!writeHist([...h,...add])){writeKey(UKEY,p);writeKey(AKEY,a);msg='保存できませんでした。'}
+    else msg=`記録${add.length}件、AIの回答${addA.length}件を追加しました（重複した記録 ${d.records.length-add.length}件）。入力中の内容は変更していません。`;
+   }
+  }catch(x){msg='読み込めませんでした。このツールで書き出したバックアップか確認してください。記録は変更していません。'}
+  e.target.value='';drawHist();$('#hmsg').textContent=msg
 };
 
-// ---- 施設・個人の登録 ----
-const RKEY='hph2020-subjects-v1',IDRE=/^[A-Z0-9_-]{2,32}$/;
-const normId=v=>String(v||'').normalize('NFKC').trim().toUpperCase();
-function validReg(g){
- if(!isObj(g)||!Array.isArray(g.facilities)||!Array.isArray(g.persons))return false;
- const okId=v=>typeof v==='string'&&IDRE.test(v);
- return g.facilities.every(x=>isObj(x)&&okId(x.id)&&typeof x.name==='string'&&!!x.name)&&g.persons.every(x=>isObj(x)&&okId(x.id)&&okId(x.fid)&&g.facilities.some(y=>y.id===x.fid))
+// ---- 基本解析とグラフ（AIなしで動く） ----
+const REF='このツール独自の参考値（HPH公式の点数ではありません）';
+// 集計に使うのは確認済みの1〜10だけ。only を指定すると、その項目に限る
+function stats(x,ids,only){
+  const vals=[];let na=0,none=0,unc=0;
+  for(const id of ids){const v=x.r[id];if(!v)none++;else if(x.c[id])unc++;else if(v==='NA')na++;else if(!only||only.has(id))vals.push(+v)}
+  const s=vals.slice().sort((a,b)=>a-b),n=s.length;
+  return{vals,n,total:ids.length,na,none,unc,med:n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):null,mean:n?s.reduce((a,b)=>a+b,0)/n:null}
 }
-function readReg(){try{const t=localStorage.getItem(RKEY);if(!t)return{facilities:[],persons:[]};const g=JSON.parse(t);return validReg(g)?g:null}catch(e){return null}}
-function writeReg(g){try{localStorage.setItem(RKEY,JSON.stringify(g));return true}catch(e){return false}}
-const registered=(g,f)=>g.facilities.some(x=>x.id===f.fid)&&(f.unit!=='個人'||g.persons.some(x=>x.fid===f.fid&&x.id===f.pid));
-function options(sel,list,value,blank){
- sel.textContent='';sel.append(el('option',{value:'',textContent:blank}),...list.map(([v,t])=>el('option',{value:v,textContent:t})));
- sel.value=list.some(x=>x[0]===value)?value:''
+const f1=v=>v===null?'—':(Math.round(v*10)/10).toFixed(1);
+const idsC=c=>c.subs.flatMap(s=>s.items.map(i=>i.id)),idsS=s=>s.items.map(i=>i.id);
+const confirmedNum=(x,id)=>!!x.r[id]&&x.r[id]!=='NA'&&!x.c[id];
+const table=(head,rows)=>el('div',{className:'tw'},el('table',{},el('thead',{},el('tr',{},...head.map(t=>el('th',{textContent:t})))),el('tbody',{},...rows.map(r=>el('tr',{},...r.map(t=>el('td',{textContent:t})))))));
+const legend=list=>el('div',{className:'legend'},...list.map(([t,col,dash])=>el('span',{},el('i',{style:dash?`height:0;border-top:3px dashed var(${col});vertical-align:middle`:`background:var(${col})`}),t)));
+const NS='http://www.w3.org/2000/svg';
+const sv=(t,a={},...c)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);e.append(...c);return e};
+// y軸は1〜10。値がない回は線をつながない
+function lineChart(name,xs,series,tip){
+  const W=340,H=140,L=22,R=26,T=8,B=20,X=i=>xs.length<2?(L+W-R)/2:L+8+(W-R-L-16)*i/(xs.length-1),Y=v=>T+(H-T-B)*(10-v)/9;
+  const g=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':name}),out=el('div',{className:'prev',textContent:'グラフをタップすると、その回の値を表示します。'});
+  for(const v of [1,4,7,10])g.append(sv('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),style:'stroke:var(--grid)'}),sv('text',{x:L-6,y:Y(v)+3,'text-anchor':'end'},String(v)));
+  series.forEach(s=>{
+   let d='',pen=false;s.v.forEach((v,i)=>{if(v===null){pen=false;return}d+=`${pen?'L':'M'}${X(i)} ${Y(v)}`;pen=true});
+   g.append(sv('path',{d,style:`fill:none;stroke:var(${s.color});stroke-width:2${s.dash?';stroke-dasharray:5 4':''}`}));
+   s.v.forEach((v,i)=>{if(v!==null)g.append(sv('circle',{cx:X(i),cy:Y(v),r:s.dash?3:4,style:`fill:var(${s.color});stroke:var(--bg);stroke-width:1.5`}))})
+  });
+  const m=series[0].v;for(let i=m.length-1;i>=0;i--)if(m[i]!==null){g.append(sv('text',{x:Math.min(X(i)+7,W-24),y:Y(m[i])+(m[i]>9?12:-5)},String(Math.round(m[i]*10)/10)));break}
+  g.append(sv('text',{x:L,y:H-4},xs[0]||''));if(xs.length>1)g.append(sv('text',{x:W-R,y:H-4,'text-anchor':'end'},xs[xs.length-1]));
+  const step=xs.length<2?W:(W-R-L-16)/(xs.length-1);
+  xs.forEach((_,i)=>{const h=sv('rect',{x:X(i)-step/2,y:0,width:step,height:H,style:'fill:transparent;cursor:pointer'},sv('title',{},tip(i)));h.onclick=h.onmouseenter=()=>out.textContent=tip(i);g.append(h)});
+  return el('div',{},g,out)
 }
-function syncForm(){
- const g=readReg()||{facilities:[],persons:[]},f=st.f,ind=f.unit==='個人';
- $('#unit').value=f.unit;$('#date').value=f.date||'';$('#who').value=f.who||'';
- options($('#fid'),g.facilities.map(x=>[x.id,`${x.name}（${x.id}）`]),f.fid,g.facilities.length?'選んでください':'先に登録してください');
- options($('#pid'),g.persons.filter(x=>x.fid===f.fid).map(x=>[x.id,x.id]),f.pid,'選んでください');
- $('#pidRow').hidden=!ind;$('#whoRow').hidden=ind;
- $('#legacy').textContent=!f.fid&&f.org?`以前の入力：${f.org}。施設を登録して選んでください（入力した評価は残ります）。`:'';
+function stackBar(parts,desc){
+  const total=parts.reduce((a,p)=>a+p.n,0),out=el('div',{className:'bar',role:'img',ariaLabel:desc});
+  for(const p of parts)if(p.n)out.append(el('span',{title:`${p.t}：${p.n}件`,style:`flex:${p.n} 0 0;background:var(${p.color})`,onclick:()=>{const m=out.nextElementSibling;if(m)m.textContent=`${p.t}：${p.n}件（全${total}件）`}}));
+  return el('div',{},out,el('div',{className:'prev',textContent:desc}))
 }
-for(const k of ['unit','fid','pid','date','who'])$('#'+k)[['date','who'].includes(k)?'oninput':'onchange']=e=>{
- st.f[k]=e.target.value;
- if(k==='fid'){st.f.pid='';st.f.org=readReg()?.facilities.find(x=>x.id===st.f.fid)?.name||''}
- if(['unit','fid','pid'].includes(k)){syncForm();$('#msg').textContent=''}
- changed();
- if(hasInput()&&['unit','fid','pid'].includes(k))$('#state').textContent='入力中の内容を残したまま対象を変えました。この対象の評価で間違いないか確認してください。';
-};
-const rsay=t=>$('#rmsg').textContent=t;
-function newId(prefix){const a=new Uint8Array(6),c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';crypto.getRandomValues(a);return prefix+'-'+[...a].map(n=>c[n%32]).join('')}
-$('#genF').onclick=()=>$('#newFid').value=newId('F');
-$('#genP').onclick=()=>$('#newPid').value=newId('P');
-function saveReg(g,msg){const ok=writeReg(g);drawReg();rsay(ok?msg:'保存できませんでした。');$('#rmsg').scrollIntoView({block:'nearest'});return ok}
-$('#addF').onclick=()=>{
- const g=readReg(),id=normId($('#newFid').value),name=$('#newFname').value.trim();if(!g)return rsay('登録データを読み取れません。');
- const fail=!IDRE.test(id)?'施設IDの形式を確認してください。':!name?'施設・事業所名を入力してください。':g.facilities.some(x=>x.id===id)?'この施設IDは登録済みです。':g.facilities.some(x=>norm(x.name)===norm(name))?'同じ名称の施設が登録済みです。区別できる名称にしてください。':'';
- if(fail){rsay(fail);return $('#rmsg').scrollIntoView({block:'nearest'})}
- g.facilities.push({id,name});if(saveReg(g,`施設 ${id} を登録しました。`)){$('#newFid').value=$('#newFname').value=''}
-};
-$('#addP').onclick=()=>{
- const g=readReg(),id=normId($('#newPid').value),fid=$('#newPfid').value;if(!g)return rsay('登録データを読み取れません。');
- const fail=!fid?'所属する施設を選んでください。':!IDRE.test(id)?'個人IDの形式を確認してください。':g.persons.some(x=>x.fid===fid&&x.id===id)?'この施設では、その個人IDは登録済みです。':'';
- if(fail){rsay(fail);return $('#rmsg').scrollIntoView({block:'nearest'})}
- g.persons.push({fid,id});if(saveReg(g,`個人ID ${id} を登録しました。`))$('#newPid').value=''
-};
-function drawReg(){
- const g=readReg(),h=readHist(),list=$('#regList'),as=$('#assign');list.textContent=as.textContent='';
- if(!g||!h){rsay('保存データを読み取れません。上書きを防ぐため、操作を停止しています。');return}
- options($('#newPfid'),g.facilities.map(x=>[x.id,`${x.name}（${x.id}）`]),$('#newPfid').value,'選んでください');
- const inUse=(fid,pid)=>[...h,st].some(x=>x.f.fid===fid&&(pid===undefined||x.f.pid===pid));
- const remover=(label,used,fn)=>{const b=el('button',{type:'button',textContent:label});b.onclick=()=>{if(used)return rsay('記録または入力中の評価で使っているため、削除できません。');twice(b,'もう一度押すと削除',fn)};return b};
- for(const fc of g.facilities){
-  const name=el('input',{value:fc.name,ariaLabel:'施設名 '+fc.id}),ren=el('button',{type:'button',textContent:'名称を変更'});
-  ren.onclick=()=>{const v=name.value.trim(),n=readReg();if(!v||n.facilities.some(x=>x.id!==fc.id&&norm(x.name)===norm(v)))return rsay('空欄や、他の施設と同じ名称にはできません。');n.facilities.find(x=>x.id===fc.id).name=v;if(st.f.fid===fc.id){st.f.org=v;save()}saveReg(n,'名称を変更しました（過去の記録のIDは変わりません）。')};
-  const card=el('div',{className:'card'},el('b',{textContent:fc.id}),name,el('div',{className:'act'},ren,remover('施設の登録を削除',inUse(fc.id),()=>{const n=readReg();n.facilities=n.facilities.filter(x=>x.id!==fc.id);n.persons=n.persons.filter(x=>x.fid!==fc.id);saveReg(n,'削除しました。')})));
-  for(const ps of g.persons.filter(x=>x.fid===fc.id))card.append(el('div',{className:'act'},el('span',{textContent:`個人ID：${ps.id}`}),remover('削除',inUse(fc.id,ps.id),()=>{const n=readReg();n.persons=n.persons.filter(x=>!(x.fid===fc.id&&x.id===ps.id));saveReg(n,'削除しました。')})));
-  list.append(card)
- }
- if(!g.facilities.length)list.append(el('p',{textContent:'登録はまだありません。'}));
- const old=new Map(h.filter(x=>!x.f.fid).map(x=>[skey(x.f),x.f]));
- if(!old.size)as.append(el('p',{textContent:'割り当てが必要な記録はありません。'}));
- for(const[k,f]of old){
-  const sel=el('select',{ariaLabel:'割り当て先'}),ind=f.unit==='個人';
-  options(sel,ind?g.persons.map(p=>[p.fid+'|'+p.id,`${p.id}／${g.facilities.find(x=>x.id===p.fid).name}`]):g.facilities.map(x=>[x.id,`${x.name}（${x.id}）`]),'','割り当て先を選んでください');
-  const n=h.filter(x=>!x.f.fid&&skey(x.f)===k).length,b=el('button',{type:'button',textContent:`${n}件を割り当てる`});
-  b.onclick=()=>{if(!sel.value)return rsay('割り当て先を選んでください。');const target=sel.value;twice(b,'元に戻せません。もう一度押すと割り当て',()=>{
-   const[fid,pid='']=target.split('|'),now=readHist(),nm=readReg().facilities.find(x=>x.id===fid).name;
-   for(const x of now)if(!x.f.fid&&skey(x.f)===k)x.f={...x.f,fid,pid,org:nm,who:ind?'':x.f.who};
-   const ok=writeHist(now);drawReg();rsay(ok?'割り当てました。':'保存できませんでした。')})};
-  as.append(el('div',{className:'card'},el('div',{textContent:sname(f)+(ind?'（割り当てると氏名欄は記録から消えます。記述欄は変わりません）':'')}),sel,el('div',{className:'act'},b)))
- }
+function refRows(x){
+  const row=(name,ids)=>{const s=stats(x,ids);return[name,f1(s.med),f1(s.mean),`${s.n}/${s.total}`,s.na,s.none,s.unc]};
+  return DATA.flatMap(c=>[row(`基準${c.id}`,idsC(c)),...c.subs.map(s=>row(`　${s.id}`,idsS(s)))])
 }
-$('#openReg').onclick=()=>{formEls().forEach(e=>e.hidden=true);$('#reg').hidden=false;rsay('');drawReg();window.scrollTo(0,0)};
-$('#closeReg').onclick=()=>{closeHist();window.scrollTo(0,0)};
+function refCsv(list){
+  const rows=[['注記','記録ID','評価日','対象ID','個人ID','法人・事業所名','区分','番号','名称','中央値（参考値）','平均（参考値）','使用項目数','項目数','該当なし','未回答','未確認']];
+  for(const x of list)for(const c of DATA){
+   for(const [kind,o,ids] of [['基準',c,idsC(c)],...c.subs.map(s=>['サブ基準',s,idsS(s)])]){
+    const s=stats(x,ids);rows.push([REF,x.id,x.f.date,x.f.sid,x.f.unit==='個人'?x.f.pid:'',x.f.org,kind,o.id,o.title,s.med===null?'':s.med,s.mean===null?'':Math.round(s.mean*100)/100,s.n,s.total,s.na,s.none,s.unc])}}
+  return csvRows(rows)
+}
+const BINS=[['1–2',1,2,'--b1'],['3–4',3,4,'--b2'],['5–6',5,6,'--b3'],['7–8',7,8,'--b4'],['9–10',9,10,'--b5']];
+let anCrit='all',anItem='';
+function drawAnalysis(list,cmp){
+  const out=$('#analysis');out.textContent='';
+  if(!list.length){out.append(el('p',{textContent:'記録を保存すると、解析を表示します。'}));return}
+  const xs=list.map(x=>x.f.date),H=['区分','中央値','平均','使用/項目','該当なし','未回答','未確認'];
+  out.append(el('p',{className:'note',textContent:`中央値と平均は「${REF}」です。集計には確認済みの1〜10だけを使い、該当なし・未回答・前回値のまま（未確認）は除きます。使う項目が回ごとに違うと値も変わるため、使用数も確認してください。事業所の順位付けには使わないことを勧めます。`}));
+  // 参考値の表
+  const sel=el('select',{ariaLabel:'参考値を表示する記録'},...list.map((x,i)=>el('option',{value:i,textContent:recName(x)}))),box=el('div');
+  sel.value=String(list.length-1);sel.onchange=()=>{box.textContent='';box.append(table(H,refRows(list[+sel.value])))};
+  out.append(el('h3',{textContent:'基準・サブ基準ごとの参考値'}),sel,box,el('div',{className:'act'},el('button',{type:'button',textContent:'全記録の参考値をCSVで保存',onclick:()=>download(`HPH自己評価_参考値_${today()}.csv`,refCsv(list),'text/csv','#hmsg')})));
+  sel.onchange();
+  // 前後比較
+  out.append(el('h3',{textContent:'前後比較（上の「差分」で選んだ2件）'}),el('label',{className:'chk'},el('input',{type:'checkbox',id:'common',onchange:()=>drawCompare(cmp)}),'前後の両方で回答した項目だけで比べる'),el('div',{id:'cmpBox'}));
+  // 推移
+  out.append(el('h3',{textContent:'基準ごとの推移'}),legend([['中央値（主）','--s1'],['平均（副）','--s2',true]]),el('p',{className:'prev',textContent:REF}));
+  DATA.forEach(c=>{const s=list.map(x=>stats(x,idsC(c)));
+   out.append(el('div',{textContent:`基準${c.id}`,style:'font-weight:700;margin-top:8px'}),lineChart(`基準${c.id}の推移`,xs,[{v:s.map(a=>a.med),color:'--s1'},{v:s.map(a=>a.mean),color:'--s2',dash:true}],i=>`${xs[i]}　中央値 ${f1(s[i].med)}／平均 ${f1(s[i].mean)}（使用 ${s[i].n}/${s[i].total}項目）`))});
+  out.append(el('details',{},el('summary',{textContent:'推移を表で見る'}),table(['評価日・基準','中央値','平均','使用/項目'],list.flatMap(x=>DATA.map(c=>{const s=stats(x,idsC(c));return[`${x.f.date} 基準${c.id}`,f1(s.med),f1(s.mean),`${s.n}/${s.total}`]})))));
+  // 回答分布
+  const dsel=el('select',{ariaLabel:'分布を表示する範囲'},el('option',{value:'all',textContent:'全項目'}),...DATA.map((c,i)=>el('option',{value:i,textContent:`基準${c.id}`}))),dbox=el('div');
+  dsel.value=anCrit;dsel.onchange=()=>{anCrit=dsel.value;dbox.textContent='';const ids=anCrit==='all'?items.map(i=>i.id):idsC(DATA[+anCrit]),rows=[];
+   for(const x of list){const s=stats(x,ids),parts=BINS.map(([t,a,b,color])=>({t,color,n:s.vals.filter(v=>v>=a&&v<=b).length}));
+    dbox.append(el('div',{textContent:x.f.date,className:'small'}),stackBar(parts,`${parts.map(p=>`${p.t}:${p.n}`).join('　')}（除外：該当なし${s.na}・未回答${s.none}・未確認${s.unc}）`));
+    rows.push([x.f.date,...Array.from({length:10},(_,k)=>s.vals.filter(v=>v===k+1).length),s.na,s.none,s.unc])}
+   dbox.append(el('details',{},el('summary',{textContent:'分布を表で見る'}),table(['評価日',...Array.from({length:10},(_,k)=>String(k+1)),'該当なし','未回答','未確認'],rows)))};
+  out.append(el('h3',{textContent:'回答の分布（確認済みの1〜10の件数）'}),dsel,legend(BINS.map(b=>[b[0],b[3]])),dbox);dsel.onchange();
+  // 項目ごとの推移
+  const isel=el('select',{ariaLabel:'推移を見る項目'},...items.map(i=>el('option',{value:i.id,textContent:`${i.id} ${i.text.slice(0,28)}…`}))),ibox=el('div');
+  isel.value=anItem||items[0].id;isel.onchange=()=>{anItem=isel.value;ibox.textContent='';const it=items.find(i=>i.id===anItem);
+   const state=x=>label(x.r[anItem])+(x.r[anItem]&&x.c[anItem]?'（未確認）':'');
+   ibox.append(el('p',{className:'small',textContent:`${it.id}. ${it.text}`}),lineChart(`項目${it.id}の推移`,xs,[{v:list.map(x=>confirmedNum(x,anItem)?+x.r[anItem]:null),color:'--s1'}],i=>`${xs[i]}　${state(list[i])}`),table(['評価日','評価'],list.map(x=>[x.f.date,state(x)])))};
+  out.append(el('h3',{textContent:'項目ごとの推移'}),isel,ibox);isel.onchange();
+  // 増減の件数
+  out.append(el('h3',{textContent:'前の回からの増減（両方が確認済みの1〜10の項目）'}));
+  if(list.length<2)out.append(el('p',{textContent:'記録が2件以上になると表示します。'}));
+  else{out.append(legend([['上昇','--up'],['変化なし','--same'],['低下','--down']]));
+   list.slice(1).forEach((b,k)=>{const a=list[k];let u=0,s=0,d=0;for(const i of items)if(confirmedNum(a,i.id)&&confirmedNum(b,i.id)){const v=b.r[i.id]-a.r[i.id];v>0?u++:v<0?d++:s++}
+    out.append(el('div',{textContent:`${a.f.date} → ${b.f.date}`,className:'small'}),stackBar([{t:'上昇',n:u,color:'--up'},{t:'変化なし',n:s,color:'--same'},{t:'低下',n:d,color:'--down'}],`上昇${u}　変化なし${s}　低下${d}（比較対象 ${u+s+d}項目）`))})}
+  drawCompare(cmp)
+}
+function drawCompare(cmp){
+  const box=$('#cmpBox');if(!box)return;box.textContent='';
+  const a=cmp[+$('#from').value],b=cmp[+$('#to').value];
+  if(cmp.length<2||a===b){box.append(el('p',{textContent:'異なる2件があると表示します。'}));return}
+  const only=$('#common').checked?new Set(items.map(i=>i.id).filter(id=>confirmedNum(a,id)&&confirmedNum(b,id))):null;
+  box.append(el('p',{className:'prev',textContent:`${REF}　前：${a.f.date}　後：${b.f.date}${b.id===''?'（入力中・未保存）':''}${only?`　両方で回答した${only.size}項目のみ`:''}`}),
+   table(['区分','中央値 前→後','平均 前→後','使用数 前→後'],DATA.flatMap(c=>[[`基準${c.id}`,idsC(c)],...c.subs.map(s=>[`　${s.id}`,idsS(s)])]).map(([n,ids])=>{const p=stats(a,ids,only),q=stats(b,ids,only);return[n,`${f1(p.med)} → ${f1(q.med)}`,`${f1(p.mean)} → ${f1(q.mean)}`,`${p.n} → ${q.n}`]})))
+}
 
+// ---- AI分析（指示文のコピーと回答の保存） ----
+const AIURL={ChatGPT:'https://chatgpt.com/',Copilot:'https://copilot.microsoft.com/',Gemini:'https://gemini.google.com/',Claude:'https://claude.ai/'};
+const AIPREF='hph2020-v2-ainame';
+let aiId=null,aiBack='hist';
+function buildPrompt(x,withNotes,withNames){
+  const h=(readHist()||[]).filter(y=>skey(y.f)===skey(x.f)).sort(order),k=h.findIndex(y=>y.id===x.id),prev=k>0?h[k-1]:null;
+  const st1=(y,id)=>!y?'':label(y.r[id])+(y.r[id]&&y.c[id]?'（未確認）':'');
+  const L=['あなたは、HPH（ヘルスプロモーションを推進する病院・ヘルスサービス）2020年基準の自己評価を支援する専門家です。以下の自己評価の結果を日本語で評価し、改善を提案してください。','',
+  '【守ること】',
+  '・評価は1（未実施）〜10の10段階と「該当なし」です。総合点・達成率は計算せず、他の事業所との順位付けもしないでください。',
+  `・中央値と平均は${REF}です。`,
+  '・「該当なし」「未回答」「未確認（前回値のまま）」は、点数として扱わないでください。',
+  '・ここにない事実を推測で補わないでください。分からないことは「確認が必要」と書いてください。',
+  '・指摘には、必ず項目番号を付けてください。','',
+  '【出力してほしい内容】',
+  '1. 基準1〜5ごとの評価（強みと課題）',
+  prev?'2. 前回からの変化と、確認すべき点':'2. 今回が最初の記録であることを踏まえた確認点',
+  '3. 改善提案（優先順位の高い順。具体的な行動、担当の案、期限の案、確認する指標）',
+  '4. 次の評価までに確認する情報','',
+  '【対象】',`評価単位：${x.f.unit}`,`評価日：${x.f.date}`+(prev?`（前回：${prev.f.date}）`:'')];
+  if(withNames){L.push(`法人・事業所名：${x.f.org}`,`対象ID：${x.f.sid}`);if(x.f.unit==='個人')L.push(`個人ID：${x.f.pid}`)}
+  for(const c of DATA){
+   const s=stats(x,idsC(c));
+   L.push('',`■基準${c.id}. ${c.title}`,`参考値：中央値 ${f1(s.med)}／平均 ${f1(s.mean)}（使用${s.n}/${s.total}項目、該当なし${s.na}、未回答${s.none}、未確認${s.unc}）`);
+   for(const sb of c.subs){
+    L.push(`◇${sb.id}. ${sb.title}`);
+    for(const i of sb.items)L.push(`${i.id} ${i.s} → 今回：${st1(x,i.id)}`+(prev?`／前回：${st1(prev,i.id)}`:''));
+    if(withNotes&&x.n[sb.id])L.push(`備考と考察${x.cn[sb.id]?'（前回の記述のまま）':''}：${x.n[sb.id]}`)
+   }
+  }
+  return L.join('\n')
+}
+function refreshPrompt(){
+  const x=getRec(aiId);if(!x)return;
+  $('#aiPrompt').value=buildPrompt(x,$('#aiNotes').checked,$('#aiNames').checked);$('#aiOk').checked=false;$('#aiMsg').textContent=''
+}
+function aiLinkSync(){const n=$('#aiName').value,a=$('#aiLink');a.hidden=!AIURL[n];if(AIURL[n]){a.href=AIURL[n];a.textContent=`${n}を開く ↗`}}
+function openAi(id,back){
+  const x=getRec(id);if(!x)return;
+  aiId=id;aiBack=back;showScreen('ai');
+  $('#aiRec').textContent=`${sname(x.f)}　${recName(x)}`;
+  let pref='';try{pref=localStorage.getItem(AIPREF)||''}catch(e){}
+  $('#aiName').value=[...$('#aiName').options].some(o=>o.value===pref)?pref:'ChatGPT';
+  $('#aiNotes').checked=$('#aiNames').checked=false;$('#aiAnswer').value='';$('#aiSaveMsg').textContent='';
+  $('#closeAi').textContent=back==='form'?'← 入力画面に戻る':'← 履歴に戻る';
+  aiLinkSync();refreshPrompt();drawAiList();window.scrollTo(0,0)
+}
+$('#closeAi').onclick=()=>{if(aiBack==='form'){showScreen('form');status()}else{showScreen('hist');drawHist()}window.scrollTo(0,0)};
+$('#aiName').onchange=()=>{try{localStorage.setItem(AIPREF,$('#aiName').value)}catch(e){}aiLinkSync()};
+$('#aiNotes').onchange=$('#aiNames').onchange=refreshPrompt;
+$('#aiPrompt').oninput=()=>$('#aiOk').checked=false;
+$('#aiCopy').onclick=async()=>{
+  const say=t=>$('#aiMsg').textContent=t;
+  if(!$('#aiOk').checked)return say('内容を確認して、上のチェックを入れてください。');
+  try{await navigator.clipboard.writeText($('#aiPrompt').value);say('コピーしました。AIに貼り付けてください。')}
+  catch(e){$('#aiPrompt').select();say('自動でコピーできません。選択された文字を手動でコピーしてください。')}
+};
+$('#aiSave').onclick=()=>{
+  const answer=$('#aiAnswer').value.trim(),a=readAi(),say=t=>$('#aiSaveMsg').textContent=t;
+  if(!answer)return say('回答を貼り付けてください。');
+  if(!a||!getRec(aiId))return say('保存データを読み取れないため、保存できません。');
+  const row={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),recordId:aiId,ai:$('#aiName').value,savedAt:new Date().toISOString(),answer,prompt:$('#aiPrompt').value};
+  if(!writeKey(AKEY,[...a,row]))return say('保存できませんでした。');
+  $('#aiAnswer').value='';drawAiList();say('保存しました。バックアップに含まれます。')
+};
+function drawAiList(){
+  const out=$('#aiList');out.textContent='';
+  const list=(readAi()||[]).filter(a=>a.recordId===aiId).reverse();
+  if(list.length)out.append(el('h3',{textContent:`保存した回答（${list.length}）`}));
+  for(const a of list){
+   const del=el('button',{type:'button',textContent:'この回答を削除'});
+   del.onclick=async()=>{if(!await ask('保存した回答を削除します。元に戻せません。','削除する'))return;const now=readAi();if(now&&writeKey(AKEY,now.filter(y=>y.id!==a.id)))drawAiList()};
+   out.append(el('div',{className:'card'},el('b',{textContent:`${a.ai}　${new Date(a.savedAt).toLocaleString('ja-JP')}`}),
+    el('div',{textContent:a.answer,style:'white-space:pre-wrap;overflow-wrap:anywhere'}),el('details',{},el('summary',{textContent:'送った指示文'}),el('div',{textContent:a.prompt,className:'small',style:'white-space:pre-wrap'})),el('div',{className:'act'},del)))
+  }
+}
+
+// ---- 起動 ----
+st.f.unit??='事業所';st.f.sid??='';
+if(st.savedId&&recorded()){const x=getRec(st.savedId);if(x&&localDay(x.savedAt)<today()){const f={...st.f,date:today()};st=fresh();st.f=f;fillFrom(x);save()}}
 render();
 if(!canStore)save();
+loadRoster();
 </script></body></html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>会員名簿の管理（HPH自己評価）</title>
+<style>
+:root{--bg:#fff;--fg:#222;--sub:#8a5f48;--line:#d5ddd8;--ac:#17633f;--soft:#eef4f0}
+@media(prefers-color-scheme:dark){:root{--bg:#141716;--fg:#e8ebe9;--sub:#d3ab93;--line:#39433d;--ac:#6fc497;--soft:#1f2823}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:12px 14px}h1{font-size:1.1rem;color:var(--ac)}h2{font-size:1.05rem;color:var(--ac);border-bottom:2px solid var(--ac);margin-top:28px}
+label.f{display:block;font-size:.85rem;margin:4px 0}
+input,textarea,select{width:100%;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+input[type=checkbox]{width:auto}
+button{font:inherit;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:6px;padding:7px 12px;cursor:pointer}button:disabled{opacity:.5}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.small{font-size:.85rem}.warn{font-weight:700;color:var(--sub)}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}.off{border-style:dashed;opacity:.8}
+.site{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}[hidden]{display:none!important}
+a{color:var(--ac)}
+</style></head><body><main>
+<p><a href="./">← 自己評価の画面へ</a></p>
+<h1>会員名簿の管理（事務局用）</h1>
+<p class="small">この画面で作った <b>members.json</b> を、GitHubの書き込み権限を持つ人が置き換えると公開版に反映されます。この画面の操作だけでは何も公開されません。<br>
+名簿は<b>誰でも見られる状態</b>で公開されます。載せるのは会員番号・枝番・法人名・事業所名（グループ名）・利用状態・「-00」の評価可否だけです。それ以外の情報は入力しないでください。<br>
+編集は<b>一度に一人</b>で行い、必ず最新の公開版から始めてください。枝番はこのツール内の番号で、HPHの公式番号ではありません。</p>
+<p id="info" class="warn" role="status">公開中の名簿を読み込んでいます…</p>
+<details class="small"><summary>手元の members.json から続ける・空の名簿から作る</summary>
+<label class="f">members.json を選ぶ<input type="file" id="loadFile" accept=".json,application/json"></label>
+<div class="act"><button id="empty" type="button">空の名簿から作る</button></div></details>
+<p id="msg" class="warn" role="status"></p>
+
+<h2>1件ずつ登録</h2>
+<label class="f">会員番号（例 1750-0001）<input id="aNo" inputmode="numeric"></label>
+<label class="f">法人名<input id="aCorp"></label>
+<label class="f">事業所名（法人名だけで登録するときは空欄）<input id="aSite"></label>
+<label class="f">グループ名（「○○グループ」で登録する場合だけ）<input id="aGroup"></label>
+<p class="small">登録済みの会員番号を入れると、事業所の追加になります（法人名は空欄でかまいません）。</p>
+<div class="act"><button id="add" type="button">登録する</button></div>
+
+<h2>まとめて登録</h2>
+<p class="small">1行に1事業所：<b>会員番号, 法人名, 事業所名</b>（区切りはタブ・カンマ・「|」）。事業所名が「グループ」で終わるものはグループ名として扱います（確認表で変更できます）。ここに書かれていない登録は、停止も削除もしません。</p>
+<label class="f">ファイルから読み込む（テキスト・Word(.docx)・文字を取り出せるPDF）<input type="file" id="bulkFile" accept=".txt,.csv,.tsv,.docx,.pdf"></label>
+<label class="f">貼り付け・確認用<textarea id="bulk" rows="8"></textarea></label>
+<div class="act"><button id="preview" type="button">確認表を作る</button></div>
+<div id="confirm"></div>
+
+<h2>登録一覧</h2>
+<label class="f">絞り込み<input id="q" type="search"></label>
+<p id="count" class="small"></p>
+<div id="list"></div>
+
+<h2>書き出し</h2>
+<div class="act"><button id="export" type="button">members.json を書き出す</button><button id="log" type="button">変更記録（管理用の控え）を書き出す</button></div>
+<p class="small">停止日などの変更日時は公開ファイルに入れません。<b>変更記録は書き出すたびに事務局で保管してください</b>（この画面を閉じると消えます）。</p>
+<ol class="small"><li>GitHubのリポジトリを開き、「Add file」→「Upload files」を選びます。</li><li>書き出した members.json（ファイル名を変えない）をアップロードし、「Commit changes」を押します。</li><li>数分後に自己評価の画面を開き、版の番号が変わったことを確認します。</li></ol>
+</main>
+<script src="roster.js"></script>
+<script src="admin.js"></script>
+</body></html>
