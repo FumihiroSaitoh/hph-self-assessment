@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>会員名簿の管理（HPH自己評価）</title>
+<title>管理者画面（HPH自己評価）</title>
 <style>
 :root{--bg:#fff;--fg:#222;--sub:#8a5f48;--line:#d5ddd8;--ac:#17633f;--soft:#eef4f0}
 @media(prefers-color-scheme:dark){:root{--bg:#141716;--fg:#e8ebe9;--sub:#d3ab93;--line:#39433d;--ac:#6fc497;--soft:#1f2823}}
@@ -17,7 +17,20 @@ button{font:inherit;border:1px solid var(--line);background:var(--soft);color:va
 a{color:var(--ac)}
 </style></head><body><main>
 <p><a href="./">← 自己評価の画面へ</a></p>
-<h1>会員名簿の管理（事務局用）</h1>
+<h1>管理者画面（事務局用）</h1>
+<p><a href="#fbSection">届いた意見</a>　｜　<a href="#rosterSection">会員名簿の管理</a></p>
+<section id="fbSection">
+<h2>届いた意見</h2>
+<p class="small">意見用の公開リポジトリから読み込みます。<b>この画面にログインや閲覧制限はなく</b>、意見は誰でも見られます。新しい順（受付日ごと。同じ日の中の順番は受付順ではありません）に表示します。届いた直後の意見は、少し待つと表示されます。</p>
+<div class="act"><button id="fbReload" type="button">最新の意見を読み込む</button></div>
+<p id="fbInfo" class="warn small" role="status"></p>
+<label class="f">種類で絞り込む<select id="fbFilter"><option value="">すべて</option><option>使い勝手</option><option>希望・要望</option><option>不具合</option><option>その他</option></select></label>
+<p id="fbCount" class="small"></p>
+<div class="act"><button id="fbCsv" type="button">表示中の意見をCSVでダウンロード（Excel用）</button><button id="fbTxt" type="button">表示中の意見をテキストでダウンロード</button></div>
+<details open><summary>意見の一覧を開く・閉じる</summary><div id="fbList"></div></details>
+<p class="small">ダウンロードしても、元の意見は残ります。削除は、GitHubの hph-feedback でファイルを削除してください（変更履歴には残ります）。</p>
+</section>
+<h2 id="rosterSection">会員名簿の管理</h2>
 <p class="small">この画面で作った <b>members.json</b> を、GitHubの書き込み権限を持つ人が置き換えると公開版に反映されます。この画面の操作だけでは何も公開されません。<br>
 名簿は<b>誰でも見られる状態</b>で公開されます。載せるのは会員番号・枝番・法人名・事業所名（グループ名）・利用状態・「-00」の評価可否だけです。それ以外の情報は入力しないでください。<br>
 編集は<b>一度に一人</b>で行い、必ず最新の公開版から始めてください。枝番はこのツール内の番号で、HPHの公式番号ではありません。</p>
@@ -55,4 +68,5 @@ a{color:var(--ac)}
 </main>
 <script src="roster.js"></script>
 <script src="admin.js"></script>
+<script src="admin-feedback.js"></script>
 </body></html>
