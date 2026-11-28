@@ -2,6 +2,11 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HPH2020年基準 自己評価</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17633f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="HPH自己評価">
 <style>
 :root{--bg:#fff;--fg:#222;--sub:#8a5f48;--line:#d5ddd8;--ac:#17633f;--soft:#eef4f0}
 @media(prefers-color-scheme:dark){:root{--bg:#141716;--fg:#e8ebe9;--sub:#d3ab93;--line:#39433d;--ac:#6fc497;--soft:#1f2823}}
@@ -49,6 +54,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <header>
 <h1>HPH（ヘルスプロモーションを推進する病院・ヘルスサービス）<br>2020年基準実施のための自己評価ツール</h1>
 <div id="form">
+<div id="update" class="note hbar" role="status" hidden>新しい版があります。入力中の内容を残して更新します。<button id="updateBtn" type="button">更新する</button></div>
 <p id="rosterInfo" class="small" role="status">名簿を読み込んでいます…</p>
 <label class="f">評価単位<select id="unit"><option>事業所</option><option>個人</option></select></label>
 <label class="f">名簿の絞り込み（法人名・事業所名・会員番号）<input id="sfilter" type="search"></label>
@@ -112,6 +118,17 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <footer>
 <div class="act" id="footAct"><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="refillAll">前回値を全体に入れ直す</button><button id="reset">評価全体をリセット</button></div>
 <p id="msg" role="status" class="small"></p>
+<div id="appBox" class="small hbar">
+<details><summary>アプリとして使う（インストール）</summary>
+<p id="appMode"></p>
+<div class="act"><button id="install" type="button" hidden>この端末にインストールする</button></div>
+<div id="installHelp">
+<p><b>iPhone・iPad</b>：Safariでこのページを開き、共有ボタン →「ホーム画面に追加」を選びます。<br><b>Android</b>：Chromeのメニュー →「アプリをインストール」または「ホーム画面に追加」を選びます。<br><b>パソコン</b>：ChromeまたはEdgeのアドレス欄のインストールの印か、メニューから選びます。</p>
+<p class="note">端末やブラウザによっては、アプリとブラウザで保存場所が別になります（iPhone・iPadなど）。ブラウザに記録がある場合は、先にブラウザで「全対象のバックアップを書き出す」を行い、アプリで読み込んでください。アプリを削除する前にもバックアップしてください。</p>
+</div>
+<p id="offlineState"></p>
+</details>
+</div>
 <p class="small" id="appVer"></p>
 <p class="small" id="adminLink"><a href="admin.html">名簿の管理（事務局用）</a></p>
 <p style="font-size:.75rem">出典：International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg; November 2021.（日本語版）<br>© The International Network of Health Promoting Hospitals and Health Services 2021</p>
@@ -663,4 +680,5 @@ if(st.savedId&&recorded()){const x=getRec(st.savedId);if(x&&localDay(x.savedAt)<
 render();
 if(!canStore)save();
 loadRoster();
-</script></body></html>
+</script>
+<script src="pwa.js"></script></body></html>

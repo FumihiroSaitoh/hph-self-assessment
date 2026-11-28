@@ -22,6 +22,12 @@ https://fumihirosaitoh.github.io/hph-self-assessment/
 - 番号は変更・再利用しません。登録をやめるときは「利用停止」にします。削除は公開前の誤登録だけです。
 - 編集は一度に一人で行い、最新の公開版から始めます。停止日などは「変更記録」を書き出して事務局で保管します。
 
+## アプリ版（PWA）
+- 同じアドレスから端末にインストールできます。画面下の「アプリとして使う」に手順があります。
+- 一度ネットにつないで開くと、オフラインでも画面を開けます。名簿は最後に取得したものを使います。AI分析にはネット接続など、そのAIを使える環境が必要です。管理ページはネット接続が必要です。
+- 端末やブラウザによっては、アプリとブラウザの保存場所が別です。バックアップで移してください。
+- **公開手順**：版を上げるときは、`roster.js` の `APP_VERSION` と `sw.js` の `VERSION` を同じ番号にします。`sw.js` を変えないと、インストール済みのアプリは更新されません。
+
 ## 版の管理
 - アプリの版番号は `roster.js` の `APP_VERSION` で管理し、画面の下に表示します。記録、CSV、バックアップ、保存したAIの回答にも残します。
 - 番号は「大きな変更.機能の追加.修正」の順です。試験版には `-beta.番号` を付けます。
@@ -29,7 +35,7 @@ https://fumihirosaitoh.github.io/hph-self-assessment/
 - 評価票の版（`HPH2020-SAT-1.1-ja`）と名簿の版は、アプリの版とは別に管理します。
 
 ## 構成
-`index.html`（評価画面）、`admin.html`・`admin.js`（名簿管理）、`roster.js`（共通処理）、`members.json`（名簿）、`vendor/pdfjs/`（PDFの文字取り出し。[PDF.js](https://github.com/mozilla/pdf.js)、Apache-2.0）
+`index.html`（評価画面）、`admin.html`・`admin.js`（名簿管理）、`roster.js`（共通処理）、`pwa.js`・`sw.js`・`manifest.webmanifest`・`icons/`（アプリ版）、`members.json`（名簿）、`vendor/pdfjs/`（PDFの文字取り出し。[PDF.js](https://github.com/mozilla/pdf.js)、Apache-2.0）
 
 ## 出典・権利
 International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg, Germany; November 2021.（日本語版）
