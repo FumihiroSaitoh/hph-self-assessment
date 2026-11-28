@@ -58,7 +58,8 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <p id="rosterInfo" class="small" role="status">名簿を読み込んでいます…</p>
 <label class="f">評価単位<select id="unit"><option>事業所</option><option>個人</option></select></label>
 <label class="f">名簿の絞り込み（法人名・事業所名・会員番号）<input id="sfilter" type="search"></label>
-<label class="chk"><input type="checkbox" id="showStopped">停止中も表示</label>
+<label class="chk"><input type="checkbox" id="showStopped" aria-describedby="stoppedHelp">利用停止中の法人・事業所も一覧に表示する</label>
+<p id="stoppedHelp" class="small" style="margin:0 0 8px">通常はチェック不要です。利用停止中の対象には、新しい評価を記録できません。</p>
 <label class="f"><span id="sidLabel">法人・事業所</span><select id="sid"></select></label>
 <p id="sidNote" class="warn small"></p>
 <div id="pidRow">
@@ -204,10 +205,10 @@ function syncForm(){
   const f=st.f,ind=f.unit==='個人',q=$('#sfilter').value.normalize('NFKC').trim().toLowerCase(),all=$('#showStopped').checked;
   $('#unit').value=f.unit;$('#date').value=f.date||'';$('#who').value=f.who||'';$('#sidLabel').textContent=ind?'所属（法人・事業所）':'法人・事業所';
   const list=Roster.subjects(roster).filter(s=>s.id===f.sid||((all||!s.stopped)&&(!q||`${s.name} ${s.corp} ${s.id}`.normalize('NFKC').toLowerCase().includes(q))));
-  const opt=list.map(s=>[s.id,`${s.stopped?'【停止中】':''}${s.name}（${s.id}）`]);
+  const opt=list.map(s=>[s.id,`${s.stopped?'【利用停止中】':''}${s.name}（${s.id}）`]);
   if(f.sid&&!list.some(s=>s.id===f.sid))opt.unshift([f.sid,`${subjectName(f)}（${f.sid}）`]);
   options($('#sid'),opt,f.sid,roster?(opt.length?`選んでください（${opt.length}件）`:'該当がありません'):'名簿がありません');
-  $('#sidNote').textContent=f.sid&&roster&&!Roster.evaluable(roster,f.sid)?'この対象は現在、新しい評価を記録できません（停止中または対象外）。過去の記録は履歴で見られます。':'';
+  $('#sidNote').textContent=f.sid&&roster&&!Roster.evaluable(roster,f.sid)?'この対象は現在、新しい評価を記録できません（利用停止中または対象外）。過去の記録は履歴で見られます。':'';
   const ps=(readPersons()||[]).filter(p=>p.sid===f.sid);
   options($('#pid'),ps.map(p=>[p.id,p.id]),f.pid,!f.sid?'先に所属を選んでください':ps.length?'選んでください':'未作成です');
   $('#pidRow').hidden=!ind;$('#whoRow').hidden=ind;
@@ -374,7 +375,7 @@ $('#commit').onclick=e=>{
   const b=e.target,say=t=>$('#state').textContent=t;
   if(!roster)return say('名簿を読み込めていないため、記録できません。');
   if(!st.f.sid)return say('法人・事業所を選んでください。');
-  if(!Roster.evaluable(roster,st.f.sid))return say('この対象は現在、新しい評価を記録できません（停止中または対象外）。');
+  if(!Roster.evaluable(roster,st.f.sid))return say('この対象は現在、新しい評価を記録できません（利用停止中または対象外）。');
   if(st.f.unit==='個人'&&!(readPersons()||[]).some(p=>p.sid===st.f.sid&&p.id===st.f.pid))return say('個人IDを選ぶか、作成してください。');
   if(!st.f.date)return say('評価日を入力してください。');
   if(!hasInput())return say('評価がまだ入力されていません。');
@@ -417,7 +418,7 @@ function drawHist(){
   const list=(h||[]).filter(x=>skey(x.f)===selKey).sort(order);
   const can=!!list.length&&Roster.evaluable(roster,list[0].f.sid);
   $('#startNew').disabled=!can;$('#sBackup').disabled=$('#sCsv').disabled=!list.length;
-  if(list.length&&!can)$('#records').append(el('p',{className:'warn',textContent:'この対象は停止中または対象外のため、新しい評価は始められません。閲覧・差分・書き出しはできます。'}));
+  if(list.length&&!can)$('#records').append(el('p',{className:'warn',textContent:'この対象は利用停止中または対象外のため、新しい評価は始められません。閲覧・差分・書き出しはできます。'}));
   if(!list.length)$('#records').append(el('p',{textContent:'記録はまだありません。'}));
   const ais=readAi()||[];
   list.slice().reverse().forEach(x=>{

@@ -43,7 +43,7 @@ $('#add').onclick=()=>{
   if(m){
     if(corp&&norm(corp)!==norm(m.corp))return say(`この番号は「${m.corp}」で登録されています。名称の変更は一覧で行ってください。`);
     if(!site)return say('登録済みの番号です。追加する事業所名を入力してください。');
-    if(m.sites.some(s=>norm(s.name)===norm(site)))return say('同じ事業所名が登録されています（停止中を含む）。');
+    if(m.sites.some(s=>norm(s.name)===norm(site)))return say('同じ事業所名が登録されています（利用停止中を含む）。');
     if(group)return say('グループ名の変更は一覧で行ってください。');
     if(!addSite(m,site))return say('枝番の上限（99）を超えます。');
   }else{if(!corp)return say('法人名を入力してください。');addMember(no,corp,group,site)}
@@ -70,7 +70,7 @@ function stopButton(obj,id,name){
 }
 function card(m){
   const whole=el('input',{type:'checkbox',checked:m.whole});whole.onchange=()=>{m.whole=whole.checked;note(`「-00」の評価を${m.whole?'可':'不可'}に変更`,m.no+'-00',m.group||m.corp)};
-  const d=el('div',{className:'card'+(m.status==='active'?'':' off')},el('b',{textContent:m.no+(m.status==='active'?'':'　【停止中】')}),
+  const d=el('div',{className:'card'+(m.status==='active'?'':' off')},el('b',{textContent:m.no+(m.status==='active'?'':'　【利用停止中】')}),
     nameField('法人名',m.corp,true,v=>{note('法人名を変更',m.no,`${m.corp} → ${v}`);m.corp=v}),
     nameField('グループ名',m.group,false,v=>{note('グループ名を変更',m.no,`${m.group} → ${v}`);m.group=v}),
     el('label',{className:'act small'},whole,'「-00」（会員・グループ全体）の評価を可にする'),
@@ -79,7 +79,7 @@ function card(m){
   for(const s of m.sites){
     const id=`${m.no}-${s.br}`,a=el('div',{className:'act'},stopButton(s,id,s.name));
     if(!isPublished(m.no,s.br))a.append(el('button',{type:'button',textContent:'公開前の誤登録として削除',onclick:()=>{if(!window.confirm(`${id} を削除します。`))return;m.sites=m.sites.filter(x=>x!==s);note('公開前の登録を削除',id,s.name);render()}}));
-    d.append(el('div',{className:'site'},nameField(`-${s.br}${s.status==='active'?'':'【停止中】'}　事業所名`,s.name,true,v=>{note('事業所名を変更',id,`${s.name} → ${v}`);s.name=v}),a))
+    d.append(el('div',{className:'site'},nameField(`-${s.br}${s.status==='active'?'':'【利用停止中】'}　事業所名`,s.name,true,v=>{note('事業所名を変更',id,`${s.name} → ${v}`);s.name=v}),a))
   }
   const ns=el('input',{ariaLabel:`${m.no}に追加する事業所名`,placeholder:'追加する事業所名'});
   d.append(el('div',{className:'site'},ns,el('div',{className:'act'},el('button',{type:'button',textContent:'事業所を追加',onclick:()=>{const v=tidy(ns.value);if(!v)return;if(m.sites.some(s=>norm(s.name)===norm(v)))return say('同じ事業所名が登録されています。');addSite(m,v);render()}}))));
@@ -121,7 +121,7 @@ function judge(){
       if(r.rename){const t=m.sites.find(x=>x.br===r.rename);if(!t){r.rename=''}else{if(renamed.has(r.no+r.rename)){set('エラー','同じ枝番の名称変更が2行あります');continue}renamed.add(r.no+r.rename);changes.push(`-${t.br}の事業所名「${t.name}」→「${r.site}」`)}}
       if(!r.rename){set('追加',['事業所を追加',...changes].join('、'));continue}
     }
-    if(changes.length)set('名称変更',changes.join('、'));else set('重複',(s&&s.status!=='active')||m.status!=='active'?'登録済み（停止中。再開は一覧で行います）':'登録済み')
+    if(changes.length)set('名称変更',changes.join('、'));else set('重複',(s&&s.status!=='active')||m.status!=='active'?'登録済み（利用停止中。再開は一覧で行います）':'登録済み')
   }
 }
 function drawConfirm(){
