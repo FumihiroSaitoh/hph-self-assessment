@@ -1,0 +1,19 @@
+# 共有の投稿（Issues）を処理して、dataブランチに保存する
+name: HPH shared data
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  apply:
+    if: contains(github.event.issue.body, 'HPH-SHARE-1:') && (github.event.action == 'opened' || github.event.label.name == '承認')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save to data branch
+        run: bash tools/apply.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}

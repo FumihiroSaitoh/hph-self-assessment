@@ -43,3 +43,17 @@ International Network of Health Promoting Hospitals and Health Services. Self-As
 © The International Network of Health Promoting Hospitals and Health Services 2021
 
 評価項目の権利は上記の権利者に帰属します。翻訳・複製には国際HPH事務局の許可が必要です。
+
+## データの共有（2.3.0）
+共有した内容は**すべて公開**されます。個人情報は入力しないでください。
+
+仕組み：アプリの「共有する」→ GitHubの投稿（Issues）→ 自動処理（`.github/workflows/share.yml`、`tools/`）→ `data` ブランチの `shared/` に保存 → 各端末のアプリが読み込みます。
+
+- 利用者：送るときはGitHubアカウントが必要です。読み込みには不要です。
+- 記録とAIの回答は追加だけで、同じIDの内容は書き換えません。同じ組織の同じ名前の事業所は、先に反映された方にまとめます。
+
+### 管理者の操作
+- 自動で反映するアカウント：`share-config.json` の `members` に、`"GitHubのユーザー名": ["会員番号"]` の形で追加します。`admins` の人は全組織の投稿が自動で反映されます。
+- 承認：内容を確認し、投稿にラベル「承認」を付けます（ラベルがない場合は作成します）。反映しない投稿は閉じるか削除します。
+- 反映できなかった投稿には、ラベル「要確認」とコメントが付きます。
+- 記録を取り下げる：`data` ブランチの `shared/会員番号.json` で、`records`（AIの回答は `ai`）から削除し、そのIDを `removed` に追加します。アプリは次の読み込みで端末からも消します。**投稿、投稿へのコメント、変更履歴には内容が残るため、投稿の削除も必要です。** 履歴から完全に消すには別の作業が必要で、他の人が取得したコピーは消せません。
