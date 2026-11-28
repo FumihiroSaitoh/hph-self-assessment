@@ -61,6 +61,18 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <label class="chk"><input type="checkbox" id="showStopped" aria-describedby="stoppedHelp">利用停止中の法人・事業所も一覧に表示する</label>
 <p id="stoppedHelp" class="small" style="margin:0 0 8px">通常はチェック不要です。利用停止中の対象には、新しい評価を記録できません。</p>
 <label class="f"><span id="sidLabel">法人・事業所</span><select id="sid"></select></label>
+<div id="subBox" hidden>
+<label class="f">組織内の事業所<select id="lid"></select></label>
+<details class="small hbar"><summary>組織内の事業所を登録・管理する</summary>
+<p>ここでの登録は組織の内部用です。公開の会員名簿には載らず、この端末に保存します。個人の氏名は入力しないでください。</p>
+<label class="f">事業所名（新しい名前、または変更後の名前）<input id="unitName" maxlength="80" autocomplete="off"></label>
+<div class="act"><button id="addUnit" type="button">新しく登録する</button><button id="renameUnit" type="button">選択中の名称を変更</button><button id="stopUnit" type="button">選択中を利用停止／再開</button><button id="delUnit" type="button">選択中の誤登録を削除</button></div>
+<p><b>同じ組織で複数の端末を使うとき</b>：一人がまとめて登録し、一覧ファイルを書き出して配ります。他の端末はそれを読み込みます。別々に同じ名前を登録すると、別の事業所になり、後からまとめられません。</p>
+<div class="act"><button id="expUnits" type="button">この組織の一覧ファイルを書き出す</button></div>
+<label class="f">一覧ファイルを読み込む<input type="file" id="impUnits" accept=".json,application/json"></label>
+</details>
+<p id="unitMsg" class="warn small" role="status"></p>
+</div>
 <p id="sidNote" class="warn small"></p>
 <div id="pidRow">
 <label class="f">個人ID<select id="pid"></select></label>
@@ -138,7 +150,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <script src="roster.js"></script>
 <script>
 const DATA=[{"id": "1", "title": "HPHへの組織的コミットメントを示す", "purpose": "組織は、患者、職員、サービス対象集団の健康上の成果（health gains）を最大化し、持続可能な社会を支えるために、ガバナンスのあり方、方針、組織構造、業務プロセス、組織文化をその目的に沿うよう方向づけることに組織として取り組む。", "subs": [{"id": "1.1", "title": "リーダーシップ", "items": [{"id": "1.1.1", "s": "当組織は、組織全体の戦略の一部としてHPHのビジョンを実践している。", "m": "測定可能な要素： 組織の戦略文書に、HPHのビジョンとの関連が明示されている。", "hi": "充分に実施されている"}, {"id": "1.1.2", "s": "当組織のリーダーシップチームの行動は、HPHのビジョンの目標を反映している。", "m": "測定可能な要素：年度の事業計画・行動計画に、HPHのビジョンの目標が反映されている。", "hi": "充分に実施されている"}, {"id": "1.1.3", "s": "当組織は、健康を重視する方向性（health orientation）と継続的な改善を大切にする組織文化を育んでいる。", "m": "測定可能な要素：組織のビジョン、ミッション、価値観を示す文書に、健康を重視する方向性（health orientation）と改善へのコミットメントが示されている。", "hi": "充分に実施されている"}, {"id": "1.1.4", "s": "当組織は、HPHのビジョンを実施する責任者と、各サブ領域の担当責任者を任命し、理事会等に年次進捗報告を行っている。", "m": "測定可能な要素：責任者・担当責任者が任命され、職務記述書に年次進捗報告の作成とHPHの具体的活動が含まれている。", "hi": "充分に実施されている"}, {"id": "1.1.5", "s": "当組織の意思決定機関は、HPHのビジョンの実施状況をレビューしている。", "m": "測定可能な要素：HPHの責任者・担当責任者が任命され、年次進捗報告と具体的なHPH活動が職務として明記されている。", "hi": "充分に実施されている"}, {"id": "1.1.6", "s": "当組織の新入職員研修には、HPHのビジョンが含まれている。", "m": "測定可能な要素：直近3回の理事会等の議題・議事録に、HPHのビジョンの実施状況のレビューが記録されている。", "hi": "充分に実施されている"}, {"id": "1.1.7", "s": "当組織の人事評価および継続的能力開発の仕組みは、HPHのビジョンを取り上げている。", "m": "測定可能な要素：新入職員向け資料（ウェルカムパッケージ、説明資料、研修ガイド等）にHPHが含まれている。", "hi": "充分に実施されている"}]}, {"id": "1.2", "title": "方針", "items": [{"id": "1.2.1", "s": "当組織が掲げる目的とミッションは、HPHのビジョンと整合している。", "m": "測定可能な要素：ミッションと目的を示す文書が、病院／ヘルスサービスを、健康上の成果（health gains）を最大化する方向へ転換することを支持している（例：HPHロゴの掲示、組織ホームページからHPHウェブサイトへのリンク）。", "hi": "充分に実施されている"}, {"id": "1.2.2", "s": "当組織の目的とミッションは、すべてのステークホルダーに明確に伝えられている。", "m": "測定可能な要素：目的とミッションが明確に文書化され、組織ウェブサイト、ポスター、リーフレット等で広く閲覧できる。", "hi": "充分に実施されている"}, {"id": "1.2.3", "s": "当組織は、HPHのビジョンを実施するために必要な資源、場所、設備などの基盤を確保している。", "m": "測定可能な要素：HPH活動の実施に予算が確保され、現場観察でも必要な資源、人員、場所、設備が確認できる。", "hi": "充分に実施されている"}]}, {"id": "1.3", "title": "モニタリング、実施、評価", "items": [{"id": "1.3.1", "s": "当組織は、サービスの計画・評価の基礎として、対象集団の健康ニーズと健康の決定要因を系統的に把握している。", "m": "測定可能な要素：対象集団の健康要因に関する組織的な報告・分析があり、それを計画・評価に活用した例を示せる。", "hi": "充分に実施されている"}, {"id": "1.3.2", "s": "当組織の情報システムには、HPHのビジョンの実施状況を評価するために必要な指標が組み込まれている。", "m": "測定可能な要素：情報システムでHPH指標に関するデータを収集でき、算出可能な指標の一覧がある。", "hi": "充分に実施されている"}, {"id": "1.3.3", "s": "健康アウトカム改善のための手順や介入は、定期的に評価されている。", "m": "測定可能な要素：最近の健康アウトカム報告から、定期的な評価が行われていることを確認できる。", "hi": "充分に実施されている"}]}]}, {"id": "2", "title": "サービスへのアクセスを保障する", "purpose": "組織は、施設・サービスの利用可能性、アクセスのしやすさ、受け入れられやすさを保障するための対策を実施する。", "subs": [{"id": "2.1", "title": "利用する権利とサービスの利用可能性", "items": [{"id": "2.1.1", "s": "当組織は、資格要件を満たさないことや、保険・経済的資源の不足によって人権が損なわれるおそれのある人を評価し、支援する手順を整備している。", "m": "測定可能な要素：評価・支援の手順を示すことができ、関係職員がその活用について研修を受けている。", "hi": "充分に実施されている"}, {"id": "2.1.2", "s": "当組織は、すべての患者に患者の権利と当組織のヘルスプロモーション方針を知らせている。", "m": "測定可能な要素：患者の権利に関する文書が容易に入手でき、地域で主要な言語と複数の媒体で提供されている。", "hi": "充分に実施されている"}]}, {"id": "2.2", "title": "情報とアクセス", "items": [{"id": "2.2.1", "s": "当組織の連絡先、所在地、来院方法は、インターネット検索で容易に見つけられる。", "m": "測定可能な要素：ウェブサイトに連絡先、所在地、来院方法が掲載されている。", "hi": "充分に実施されている"}, {"id": "2.2.2", "s": "当組織のウェブサイトは、デジタル／健康に関するリテラシーが低い人にも使いやすく、地域住民の構成に応じて複数言語で利用できる。", "m": "測定可能な要素：ウェブサイトが地域の主要言語で提供され、わかりやすい言葉（plain language）で書かれている。", "hi": "充分に実施されている"}, {"id": "2.2.3", "s": "当組織は、患者集団のヘルスリテラシー、言語、認知能力を考慮して、文書資料や院内案内表示を作成している。", "m": "測定可能な要素：文書資料と案内表示の評価により、患者集団のヘルスリテラシー、言語、認知能力に対応していることが確認できる。", "hi": "充分に実施されている"}, {"id": "2.2.4", "s": "当組織は、社会的に周縁化された、または不利な立場にある集団にアウトリーチによる情報提供を行っている。", "m": "測定可能な要素：年齢、性別、民族、教育水準などにより周縁化・不利益を受ける特定集団を対象としたアウトリーチ情報提供の実績を示せる。", "hi": "充分に実施されている"}, {"id": "2.2.5", "s": "障害や機能上の制約の有無にかかわらず、患者・来訪者が当組織に容易にアクセスし、院内を移動できる。", "m": "測定可能な要素：ヘルスリテラシーに配慮した環境評価が実施され、患者・来訪者のアクセスと院内移動に適した環境であることが示されている。", "hi": "充分に実施されている"}]}, {"id": "2.3", "title": "社会・文化的な受け入れやすさ", "items": [{"id": "2.3.1", "s": "当組織は、地域のさまざまな集団の価値観、ニーズ、選好を理解し、尊重している。", "m": "測定可能な要素：地域の主要言語による情報提供、必要に応じた文化仲介者の活用、職員への文化的配慮の研修、文化・宗教に配慮した食事や宗教的支援等を示せる。", "hi": "充分に実施されている"}, {"id": "2.3.2", "s": "当組織は、すべての患者の権利が尊重されるよう、必要な特別措置を講じている。", "m": "測定可能な要素：患者の意見や経験を取り入れた体系的な評価を行い、その結果を、患者の権利を保障するための組織方針や職員研修の改善に活用している。", "hi": "充分に実施されている"}, {"id": "2.3.3", "s": "当組織は、脆弱な立場にある人々の特別なニーズに手順を適応させるよう最大限努めている。", "m": "測定可能な要素：高齢者、子ども・思春期の人など、脆弱な患者のニーズを把握する系統的評価を行い、その結果を対応に反映している。", "hi": "充分に実施されている"}, {"id": "2.3.4", "s": "当組織の案内・ナビゲーションシステムは患者によって試行評価され、その結果に基づいて改善されている。デジタルサービスや新しいメディアも、提供前に対象集団・患者の代表者による事前評価を受けている。", "m": "測定可能な要素：多様な参加者による案内・ナビゲーションシステムの試行評価報告がある。", "hi": "充分に実施されている"}]}]}, {"id": "3", "title": "人を中心とした医療と利用者参加を強化する", "purpose": "組織は、可能な限り最善の患者中心の医療と健康アウトカムを目指し、サービス利用者・地域住民が組織活動に参加し貢献できるようにする。", "subs": [{"id": "3.1", "title": "ケアニーズへの応答性", "items": [{"id": "3.1.1", "s": "当組織は、患者の健康ニーズを評価する手順を、患者、家族、介護者と協働して作成している。", "m": "測定可能な要素：患者、家族、介護者と協働して健康ニーズ評価の手順を作成する仕組みを説明できる。", "hi": "充分に実施されている"}, {"id": "3.1.2", "s": "当組織は、喫煙、飲酒、食事・栄養、身体活動不足などの行動上のリスク因子について、介入の必要性を評価・記録する標準化された方法を持っている。", "m": "測定可能な要素：データ収集様式・患者記録に、HPH Data Model＊を用いて行動上のリスク因子を収集できる項目が含まれている。＊訳注：HPH Data Modelの説明 P50参照", "hi": "充分に実施されている"}, {"id": "3.1.3", "s": "当組織は、喫煙、飲酒、食事・栄養、身体活動不足などの行動上のリスク因子について、介入の必要性を評価・記録する標準化された方法を持っている。", "m": "測定可能な要素：データ収集様式・患者記録に、HPH Data Modelを用いて行動上のリスク因子を収集できる項目が含まれている。", "hi": "充分に実施されている"}, {"id": "3.1.4", "s": "当組織は、子ども、保護者・家族・介護者、仲間、関係するケア提供者が積極的に参加して、子どもの健康ニーズを評価している。", "m": "測定可能な要素：子どもの権利条約（UNICEF）および「病院の子どもの権利憲章」が利用可能で、その規定が実施されている。", "hi": "充分に実施されている"}, {"id": "3.1.5", "s": "当組織は、脆弱な患者を特定し、ニーズを把握して医療サービスにおける不公正・格差を縮小するための手順を整備している。", "m": "測定可能な要素：脆弱な患者を特定する手順があり、格差を縮小するための仕組みの分析に活用されている。", "hi": "充分に実施されている"}]}, {"id": "3.2", "title": "ニーズに応答するケア実践", "items": [{"id": "3.2.1", "s": "組織は、患者と家族が安全だと感じ、尊厳とアイデンティティが尊重される環境をつくっている。", "m": "測定可能な要素：患者・家族からの意見やケア経験に関する調査データ（患者安全、尊厳、患者の権利等）を、ケア環境の改善に活用している。", "hi": "充分に実施されている"}, {"id": "3.2.2", "s": "当組織では、患者との面談・診察をプライバシーが保たれる部屋・空間で行い、十分なコミュニケーションができる時間を確保している。", "m": "測定可能な要素：患者や家族からの意見やアンケートなどを通じて、医療・ケアを受けた際の体験について評価し、その結果をケア環境の改善に活用している（特に、プライバシーの確保や診察・面談に十分な時間がとられているかを評価する）。", "hi": "充分に実施されている"}, {"id": "3.2.3", "s": "当組織では、患者のプライバシーが常に尊重され、長期入院患者にはくつろげる場所を利用する権利がある。必要に応じて、パートナーや近親者が滞在できるようにしている。", "m": "測定可能な要素：患者や家族が医療・ケアを受けた際の体験について、意見やアンケートデータを収集し、その結果をケア環境の改善に活用している（評価項目：施設・療養環境の質、患者や家族が利用できる共用スペース）。", "hi": "充分に実施されている"}, {"id": "3.2.4", "s": "当組織は、患者や家族が医療・ケアをともにつくるパートナーとして、ケアの全過程を通じて共同意思決定に主体的に参加できるよう支援している。", "m": "測定可能な要素：共同意思決定支援ツールの例と、それを組織的に実装する手順・プロトコルがある。", "hi": "充分に実施されている"}, {"id": "3.2.5", "s": "当組織は、すべての患者に、個別化され、文化・年齢に適した予防、ヘルスプロモーション、治療、リハビリテーション、緩和ケアを受ける権利を保障している。", "m": "測定可能な要素：これらの要件が組織の患者権利憲章等に盛り込まれている。", "hi": "充分に実施されている"}, {"id": "3.2.6", "s": "当組織は、高齢者のリスクを早期に把握するためのスクリーニング指針を整備し、必要に応じて、各診療部門の診療ガイドラインやクリニカルパスに、ヘルスプロモーション、リハビリテーション、リスク管理を組み込んでいる。", "m": "測定可能な要素：ヘルスプロモーション、リハビリテーション、リスク管理を含む高齢者ハイリスク・スクリーニング指針が使用されている。", "hi": "充分に実施されている"}, {"id": "3.2.7", "s": "当組織は、該当する場合、WHO/UNICEFの「赤ちゃんにやさしい病院」イニシアブの勧告を実施している。", "m": "測定可能な要素：WHO/UNICEF「赤ちゃんにやさしい病院」または関連する認証を取得している。", "hi": "充分に実施されている"}, {"id": "3.2.8", "s": "当組織は、Global Network for Tobacco Free Healthcare Services（GNTH）の基準を実施している。", "m": "測定可能な要素：たばこのないヘルスケアサービスとしての認証を取得している。", "hi": "充分に実施されている"}]}, {"id": "3.3", "title": "患者と医療提供者のコミュニケーション", "items": [{"id": "3.3.1", "s": "当組織は、患者・家族が自らのケアに主体的に関わることを支える主要な方法として、患者中心のコミュニケーションと共同意思決定を実践している。", "m": "測定可能な要素：患者からの苦情や、患者・家族が医療・ケアを受けた際の体験についてのアンケートデータを、ケア環境の改善に活用していることを組織として示すことができる（評価項目：患者と医療者とのコミュニケーション、意思決定への参加、患者が自らの健康や医療に主体的に関わること）。", "hi": "充分に実施されている"}, {"id": "3.3.2", "s": "当組織は、コミュニケーションと患者中心性を高める技法について職員研修を行っている。文書・口頭の双方で、わかりやすい言葉やteach-back法などを用いる。", "m": "測定可能な要素：職員研修プログラムがあり、カリキュラムにコミュニケーション能力と患者中心性を高める内容が含まれている。", "hi": "充分に実施されている"}, {"id": "3.3.3", "s": "当組織は、職員に敬意をもったコミュニケーションを求めるとともに、患者が質問することを大切にし、その方法を支援している。", "m": "測定可能な要素：患者・家族のケア経験に関する意見・調査データ（職員とのコミュニケーション、患者が質問できること等）を改善に活用している。", "hi": "充分に実施されている"}, {"id": "3.3.4", "s": "当組織は、必要に応じて患者―医療者間のコミュニケーションを支援する通訳を利用できるようにしている。", "m": "測定可能な要素：聴覚障害者への支援を含む言語通訳サービス、文化的仲介サービスに関する記録がある。", "hi": "充分に実施されている"}, {"id": "3.3.5", "s": "当組織では、すべての患者が自由に質問できる。", "m": "測定可能な要素：「Ask Me Three」など、患者が質問することを促す手順・仕組みがある。", "hi": "充分に実施されている"}]}, {"id": "3.4", "title": "患者の行動変容とエンパワメントの支援", "items": [{"id": "3.4.1", "s": "当組織は、患者の現在の状態、治療、ケア、健康に影響する要因について、明確で理解しやすく適切な情報を提供している。", "m": "測定可能な要素：患者向け情報や退院時文書の例を示すことができ、基準に照らして必要な情報が十分含まれているか評価されている。", "hi": "充分に実施されている"}, {"id": "3.4.2", "s": "個別の患者ニーズ評価に基づき、当組織は喫煙、飲酒、食事・栄養、身体活動不足など主要なリスク因子について、短時間または集中的なカウンセリングを提供している。", "m": "測定可能な要素：ニーズ評価の手順と、短時間／集中的カウンセリングを利用できる体制を示せる。", "hi": "充分に実施されている"}, {"id": "3.4.3", "s": "当組織は、患者が自分の診療記録にアクセスできるようにしている（適切な場合は電子的アクセスを含む）。", "m": "測定可能な要素：診療記録へのアクセス権が患者権利憲章等に示され、事例で確認できる。", "hi": "充分に実施されている"}, {"id": "3.4.4", "s": "当組織は、必要に応じて患者向け意思決定支援ツールを容易に利用できるようにし、その活用を支援している。", "m": "測定可能な要素：共同意思決定支援ツールの例と、それを組織的に位置づける手順・プロトコルがある。", "hi": "充分に実施されている"}, {"id": "3.4.5", "s": "当組織は、退院準備や長期フォローアップに向けて、患者が自分の状態を管理できるよう自己管理支援の介入を実施している。", "m": "測定可能な要素：患者・家族のケア経験に関する意見・調査データ（自己効力感、自己管理、ケア移行等）を改善に活用している。", "hi": "充分に実施されている"}]}, {"id": "3.5", "title": "患者、家族、介護者、地域の参加", "items": [{"id": "3.5.1", "s": "当組織は、サービスの計画、提供、評価への利用者参加を支援している。", "m": "測定可能な要素：会議議事録から、サービスの計画・提供・評価に患者が参加していることを確認できる。", "hi": "充分に実施されている"}, {"id": "3.5.2", "s": "当組織は、参加プロセスから排除されるリスクのある利用者を特定し、排除や差別を受けるおそれのある人々の参加を促進している。", "m": "測定可能な要素：組織運営に関わる役割に参加する患者は、多様な社会経済的背景をもつ人々から選ばれている。", "hi": "充分に実施されている"}, {"id": "3.5.3", "s": "当組織では、患者に関係するすべての文書・サービスを、患者アドボケイトや患者団体の代表者とともに作成・評価している。", "m": "測定可能な要素：患者アドボケイトまたは患者支援団体が組織活動にどのように参加しているか説明できる。", "hi": "充分に実施されている"}, {"id": "3.5.4", "s": "当組織は、学生、地域の高齢者、患者、家族を含むボランティアが組織活動に参加・貢献することを奨励している。", "m": "測定可能な要素：ボランティア、学生、地域の高齢者、患者、家族の参加を促す募集・広報の例を示せる。", "hi": "充分に実施されている"}]}, {"id": "3.6", "title": "他のケア提供者との連携", "items": [{"id": "3.6.1", "s": "当組織は、健康上の利益を最大化するために他のケア提供者と連携している。", "m": "測定可能な要素：他のケア提供者と連携して包括的な患者ケアを提供している例を示せる。", "hi": "充分に実施されている"}, {"id": "3.6.2", "s": "当組織は、他組織と患者に関する必要な情報を交換するための承認された手順を持っている。", "m": "測定可能な要素：必要に応じてIT連携も含め、患者に関する必要な情報を交換する手順が整備されている。", "hi": "充分に実施されている"}, {"id": "3.6.3", "s": "紹介先の組織には、患者の状態、健康ニーズ、紹介元で実施した介入の要約が、適切な時期に文書で提供される。", "m": "測定可能な要素：患者の状態、健康ニーズ、必要な介入の要約が適時に送付され、日時の記録で確認できる。", "hi": "充分に実施されている"}]}]}, {"id": "4", "title": "健康的な職場と健康を支える環境をつくる", "purpose": "組織は、患者、家族、職員、支援スタッフ、ボランティアすべての健康を向上させるため、ヘルスプロモーションに取り組む職場を整備し、組織全体を健康を支える場（setting）とすることを目指す。", "subs": [{"id": "4.1", "title": "職員の健康ニーズ、参加、ヘルスプロモーション", "items": [{"id": "4.1.1", "s": "当組織は、職員の健康ニーズを定期的に評価し、喫煙、飲酒、食事・栄養、身体活動不足、心理社会的ストレスに関するヘルスプロモーションを提供している。", "m": "測定可能な要素：職員の健康に関するアセスメントと評価を定期的に実施している。また、職員向けのヘルスプロモーション活動・サービスと、その利用状況を示すことができる。", "hi": "充分に実施されている"}, {"id": "4.1.2", "s": "特に負担の大きい時期には、必要な支援を早期に把握できるよう、職員の健康ニーズ評価を状況に応じて変更している。", "m": "測定可能な要素：職員の健康評価に基づき、すべての職員のニーズと適切な支援サービスを迅速に把握する簡便な手順がある。", "hi": "充分に実施されている"}, {"id": "4.1.3", "s": "当組織は、健康課題に対する職員の認識を高め、それを維持している。", "m": "測定可能な要素：職員の健康ニーズについて、定期的な面接や調査を実施している。", "hi": "充分に実施されている"}, {"id": "4.1.4", "s": "当組織は、診療・ケアの業務プロセスや職場環境に影響する意思決定に職員が参加できるようにしている。", "m": "測定可能な要素：重要な組織変更について共同で意思決定するため、職員参加型の会議を実施し、議事録で確認できる。", "hi": "充分に実施している"}, {"id": "4.1.5", "s": "当組織は、適切な場合、多職種チームによる業務実践を推進している。", "m": "測定可能な要素：会議報告等から、多職種チームの参加を確認できる。", "hi": "充分に実施されている"}, {"id": "4.1.6", "s": "当組織は、心理社会的な職場環境にも配慮した、ヘルスプロモーションに取り組む職場をつくっている。", "m": "測定可能な要素：職場のヘルスプロモーションを計画・実施する際には、職員の健康に影響する要因（労働条件、職場での社会的支援など）、早期に現れる指標（仕事への意欲・関与、健康行動など）、その後に現れる結果指標（頻繁な配置転換、病気休業など）を考慮している。", "hi": "充分に実施されている"}]}, {"id": "4.2", "title": "健康を支える環境", "items": [{"id": "4.2.1", "s": "当組織は、患者、家族、職員が安全だと感じ、尊厳とアイデンティティが尊重される環境をつくっている。", "m": "測定可能な要素：アンケートや面接の結果から、患者や家族が尊重される環境であることが確認できる。また、患者や家族からの意見やアンケート結果を、改善すべき点の把握に活用している。", "hi": "充分に実施されている"}, {"id": "4.2.2", "s": "当組織は、実施可能性や費用面を考慮しつつ、可能な範囲で、施設の物理的環境にユニバーサルデザインの基本原則を取り入れている。", "m": "測定可能な要素：組織内の物理的環境の各所でユニバーサルデザインの具体例を確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.3", "s": "当組織は、待合スペースを含め、清潔で快適な環境を保っている。", "m": "測定可能な要素：現場観察と調査から、清潔で快適な環境であることを確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.4", "s": "当組織は、十分な照明、滑りにくい床、安定した家具、障害物のない明確な通路を備えている。", "m": "測定可能な要素：現場観察および職場の監査・リスク評価から、十分な照明、滑りにくい床、安定した家具、明確な通路が確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.5", "s": "当組織は、患者、職員、来訪者が、くつろいだり、体を動かしたり、人と交流したりできる場所や機会を提供している。", "m": "測定可能な要素：現場での確認により、患者、職員、来訪者が、くつろいだり、体を動かしたり、人と交流したりするための場所や機会が設けられていることを確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.6", "s": "当組織は、健康に配慮した食事や食品を提供し、施設内およびその周辺では健康に好ましくない食品や飲料を提供・販売しないようにしている。", "m": "測定可能な要素：現場での確認により、健康的な食生活に関する国の指針に沿った多様な食事・食品の選択肢が提供されていることを確認できる（認証制度がある場合は、その認証を含む）。また、健康に好ましくない食品や飲料の提供・販売を禁止する方針について組織全体で正式に合意しており、その実施状況を現場で確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.7", "s": "当組織は、医療・ケアを提供する環境を禁煙・禁酒とし、不必要な騒音をできる限り減らしている。", "m": "測定可能な要素：当組織は、たばこのない医療機関としてGNTHの認証を受けており、酒類およびたばこ製品の販売を禁止している。また、たばこおよびアルコールを禁止する方針について組織全体で正式に合意しており、その実施状況を現場で確認できる。さらに、騒音に関する調査およびリスク評価を実施している。", "hi": "充分に実施されている"}]}]}, {"id": "5", "title": "より広い社会におけるヘルスプロモーション", "purpose": "組織は、地域社会およびサービス対象集団の健康を推進する責任を担う。", "subs": [{"id": "5.1", "title": "対象集団の健康ニーズ", "items": [{"id": "5.1.1", "s": "当組織は、医療へのアクセスと公正性を改善するためのデータの一つとして、診療圏における医療・サービスの利用状況に関するデータを収集している。", "m": "測定可能な要素：診療圏における医療・サービスの利用状況やその傾向に関する報告には、関連する公衆衛生指標（例えば、プライマリ・ケアによって回避可能な入院や、地域の主要な疾病・健康課題に当組織のサービスが適切に対応しているかを示す指標）が含まれている。", "hi": "充分に実施されている"}, {"id": "5.1.2", "s": "当組織は、公衆衛生機関と連携し、診療圏の健康状態、保健医療ニーズ、健康の決定要因に関する情報を収集している。", "m": "測定可能な要素：診療圏の健康に関する情報を収集するために、地域の公衆衛生機関と連携していることが文書で確認できる。", "hi": "充分に実施されている"}, {"id": "5.1.3", "s": "当組織は、診療圏における疾病予防とヘルスプロモーションのニーズに関する情報を収集するため、公衆衛生機関と連携している。", "m": "測定可能な要素：診療圏における疾病に関する情報を収集するため、地域の公衆衛生機関と連携していることが文書で確認できる。", "hi": "充分に実施されている"}, {"id": "5.1.4", "s": "当組織は、健康ニーズの評価に基づき、診療圏の住民の健康を改善するために必要な取り組みと連携先を明らかにしている。", "m": "測定可能な要素：連携組織とともに実施したニーズ評価の結果が、行動計画に反映されている。", "hi": "充分に実施されている"}]}, {"id": "5.2", "title": "地域の健康課題への取り組み", "items": [{"id": "5.2.1", "s": "当組織は、一次予防を目的として、特定の年齢層を対象とした健康に関する対話など、アウトリーチによる取り組みを実施している。", "m": "測定可能な要素：アウトリーチによる取り組みの実施状況を、当組織のウェブサイトやその他の媒体で確認できる。", "hi": "充分に実施されている"}, {"id": "5.2.2", "s": "当組織は、健康の決定要因やサービス利用に関する知識・情報を共有するため、地域の組織と連携するとともに、連携した取り組みを自ら提案し、積極的に参加している。", "m": "測定可能な要素：連携の手順や、連携して実施した活動を確認できる。", "hi": "充分に実施されている"}, {"id": "5.2.3", "s": "当組織は、地域の不利な立場にある人々に対して、訪問や地域のケア拠点を通じた支援など、革新的なサービスを提供する責任を担っている。", "m": "測定可能な要素：地域の不利な立場にある人々を対象としたサービスを提供していることが文書で確認できる。", "hi": "充分に実施されている"}]}, {"id": "5.3", "title": "環境と健康", "items": [{"id": "5.3.1", "s": "当組織は、安全性に配慮した化学物質や資材の使用、安全な業務プロセスを推進することにより、患者、職員、地域社会の人々の健康と環境の改善に取り組んでいる。", "m": "測定可能な要素：安全な化学物質、資材、業務プロセスが明確に定められており、それらの使用・実施状況を監査によって確認している。", "hi": "充分に実施されている"}, {"id": "5.3.2", "s": "当組織は、医療活動から生じる廃棄物の量と有害性を低減し、環境への影響をできる限り抑えた廃棄物の管理・処理方法を採用している 。", "m": "測定可能な要素：廃棄物の量・有害性を測定し、環境に配慮した管理・処分方法を用いるための手順が文書化されている。", "hi": "充分に実施されている"}, {"id": "5.3.3", "s": "測定可能な要素：廃棄物の量・有害性を測定し、環境に配慮した管理・処分方法を用いるための手順が文書化されている。", "m": "測定可能な要素：エネルギー消費源を評価し、その結果を化石燃料由来エネルギーの削減に活用している。", "hi": "充分に実施されている"}, {"id": "5.3.4", "s": "当組織は、病院／ヘルスサービスの水使用量と排水による汚染を減らすため、節水、再利用、処理の対策を実施している。", "m": "測定可能な要素：水使用量を評価する手順が文書化され、その結果に基づいて節水対策を実施できる。", "hi": "充分に実施されている"}, {"id": "5.3.5", "s": "当組織は、病院・ヘルスサービスによる気候への負荷と地域の環境汚染を低減するため、交通・移動およびサービス提供に関する方針や取り組みを策定している。", "m": "測定可能な要素：サービス提供戦略に、公共交通機関や低排出の交通手段が含まれている。", "hi": "充分に実施されている"}, {"id": "5.3.6", "s": "当組織は、健康的な食生活を促進するとともに、地域で生産され、持続可能な方法で調達された食品を利用することにより、病院・ヘルスサービスの環境負荷を低減している。", "m": "測定可能な要素：食品の調達、食品廃棄物、地域で生産された食品や持続可能な方法で調達された食品に関する記録を、環境負荷を低減するための計画策定に活用している。", "hi": "充分に実施されている"}, {"id": "5.3.7", "s": "当組織は、施設の設計、建設、改修に、環境に配慮した建築（グリーンビルディング）の原則と実践を取り入れている。", "m": "測定可能な要素：当組織は、環境に配慮した病院（グリーンホスピタル）としての認証、またはその他の関連する認証（Global Green and Healthy Hospitals、Green Hospitalsなど）を取得している。", "hi": "充分に実施されている"}]}, {"id": "5.4", "title": "情報・研究・能力の共有", "items": [{"id": "5.4.1", "s": "当組織は、医療へのアクセスとケアの質を改善するため、不利益を受けやすい人々を対象としたヘルスプロモーションや疾病予防の介入、および医療のイノベーションに関する研究を推進している。", "m": "測定可能な要素：大学・教育機関と連携した関連研究費への応募・採択、研究への参画、研究成果を文書で示せる。", "hi": "充分に実施されている"}, {"id": "5.4.2", "s": "当組織は、HPHの国際・国内・地域ネットワークにおける学習・共有活動に積極的に貢献している。", "m": "測定可能な要素：国際HPHネットワークの加盟組織であり、職員がネットワーク全体の活動（カンファレンス、タスクフォース、ウェビナー等）に貢献・参加している。", "hi": "充分に実施されている"}, {"id": "5.4.3", "s": "当組織は、患者、家族、市民、特に社会的に周縁化されたサービス利用者が、医療研究の研究課題の設定、研究方法の検討、研究成果の報告に参加するような、計画・評価・研究活動を支援している（参加型研究、質的研究、混合研究法を含む）。", "m": "測定可能な要素：社会的に周縁化されたサービス利用者が、研究およびサービス提供の優先課題の設定に参加していることを示せる。", "hi": "充分に実施されている"}, {"id": "5.4.4", "s": "当組織は、健康の決定要因と、より広い社会の健康課題について市民に啓発・教育を行っている。", "m": "測定可能な要素：公開講座、プレスリリース、ウェブ情報等、市民向け教育・啓発の実績を文書で示せる。", "hi": "充分に実施されている"}, {"id": "5.4.5", "s": "当組織は、意思決定者に継続的に情報を提供し、対話するための仕組みと場を整備している。", "m": "測定可能な要素：ワーキンググループ等の議事録から、意思決定者との対話が行われていることを確認できる。", "hi": "充分に実施されている"}]}]}];
-const KEY='hph2020-v2-draft',HKEY='hph2020-v2-history',UKEY='hph2020-v2-users',AKEY='hph2020-v2-ai',CKEY='hph2020-v2-roster',VER='HPH2020-SAT-1.1-ja';
+const KEY='hph2020-v2-draft',HKEY='hph2020-v2-history',UKEY='hph2020-v2-users',AKEY='hph2020-v2-ai',LKEY='hph2020-v2-units',CKEY='hph2020-v2-roster',VER='HPH2020-SAT-1.1-ja';
 // 旧版（hph2020-v1 など）の保存データは読まず、消しもしない
 const $=s=>document.querySelector(s);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
@@ -167,23 +179,32 @@ const SIDRE=/^\d{4}-\d{4}-\d{2}$/,PIDRE=/^P(-[A-HJ-NP-Z2-9]{5}){4}$/;
 const strMap=o=>isObj(o)&&Object.values(o).every(v=>typeof v==='string');
 function validRec(x){
   return isObj(x)&&typeof x.id==='string'&&!!x.id&&typeof x.savedAt==='string'&&x.ver===VER&&isObj(x.f)&&isObj(x.r)&&strMap(x.n)&&isObj(x.c)&&isObj(x.cn)
-   &&['unit','sid','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)&&SIDRE.test(x.f.sid)&&(x.f.unit!=='個人'||PIDRE.test(x.f.pid))
+   &&['unit','sid','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)&&SIDRE.test(x.f.sid)&&(x.f.unit!=='個人'||PIDRE.test(x.f.pid))&&validLidOf(x.f.lid,x.f.sid)&&(!x.f.lid||typeof x.f.lname==='string')
    &&Object.values(x.r).every(v=>typeof v==='string'&&/^([1-9]|10|NA)$/.test(v))
 }
-const validPerson=p=>isObj(p)&&PIDRE.test(p.id)&&SIDRE.test(p.sid)&&typeof p.created==='string';
+const validPerson=p=>isObj(p)&&PIDRE.test(p.id)&&SIDRE.test(p.sid)&&validLidOf(p.lid,p.sid)&&typeof p.created==='string';
+// 組織内の事業所（公開名簿には載せない）。IDは「親の-00のID-L-ランダム10文字」
+const LIDRE=/^\d{4}-\d{4}-00-L-[A-HJ-NP-Z2-9]{10}$/;
+function validLidOf(lid,sid){return lid===undefined||lid===''||(typeof lid==='string'&&LIDRE.test(lid)&&lid.startsWith(sid+'-L-'))}
+const validUnit=u=>isObj(u)&&typeof u.id==='string'&&typeof u.parent==='string'&&!!u.id&&validLidOf(u.id,u.parent)&&typeof u.name==='string'&&!!u.name.trim()&&u.name.length<=80&&['active','stopped'].includes(u.status)&&typeof u.created==='string';
 const validAi=a=>isObj(a)&&['id','recordId','ai','savedAt','answer','prompt'].every(k=>typeof a[k]==='string');
 const readHist=()=>readList(HKEY,validRec),writeHist=a=>writeKey(HKEY,a); // 壊れた保存データは上書きしない
-const readPersons=()=>readList(UKEY,validPerson),readAi=()=>readList(AKEY,validAi);
+const readPersons=()=>readList(UKEY,validPerson),readAi=()=>readList(AKEY,validAi),readUnits=()=>readList(LKEY,validUnit);
+const unitOf=id=>id?(readUnits()||[]).find(u=>u.id===id):null;
+const unitName=f=>f.lid?unitOf(f.lid)?.name||f.lname||'':'';
+const canEval=f=>Roster.evaluable(roster,f.sid)&&(!f.lid||unitOf(f.lid)?.status==='active');
+const samePlace=(p,f)=>p.sid===f.sid&&(p.lid||'')===(f.lid||'');
 const getRec=id=>id?(readHist()||[]).find(x=>x.id===id):null;
 const label=v=>v==='NA'?'該当なし':v||'未回答';
-const skey=f=>JSON.stringify([f.unit||'事業所',f.sid||'',f.unit==='個人'?f.pid||'':'']);
+const skey=f=>JSON.stringify([f.unit||'事業所',f.sid||'',f.unit==='個人'?f.pid||'':'',f.lid||'']);
 const complete=f=>!!f.sid&&(f.unit!=='個人'||!!f.pid);
 const subjectName=(f)=>Roster.find(roster,f.sid)?.name||f.org||'';
-const sname=f=>f.unit==='個人'?`個人：${f.pid}／${subjectName(f)}（${f.sid}）`:`事業所：${subjectName(f)}（${f.sid}）`;
+const placeName=f=>subjectName(f)+(f.lid?`／${unitName(f)}`:'');
+const sname=f=>f.unit==='個人'?`個人：${f.pid}／${placeName(f)}（${f.lid||f.sid}）`:`事業所：${placeName(f)}（${f.lid||f.sid}）`;
 const order=(a,b)=>a.f.date.localeCompare(b.f.date)||a.savedAt.localeCompare(b.savedAt);
 const latest=(k,h)=>h.filter(x=>skey(x.f)===k).sort(order).pop();
 const recName=x=>x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}　${x.f.unit==='個人'?'個人評価':x.f.who||'評価者未記入'}（保存 ${new Date(x.savedAt).toLocaleString('ja-JP')}）`;
-const snapshot=()=>JSON.stringify([['unit','sid','pid','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort()]);
+const snapshot=()=>JSON.stringify([['unit','sid','lid','pid','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort()]);
 const hasInput=()=>Object.keys(st.r).length>0||Object.values(st.n).some(v=>v);
 const unsaved=()=>hasInput()&&st.saved!==snapshot();
 const recorded=()=>!!st.savedId&&st.saved===snapshot()&&(readHist()||[]).some(x=>x.id===st.savedId);
@@ -192,7 +213,7 @@ function status(){
   const h=readHist();
   $('#state').textContent=h===null?'保存済みの履歴データを読み取れません。上書きを防ぐため、記録の保存を停止しています。':!hasInput()?'':recorded()?'この内容は履歴に記録済みです。':st.pristine?'前回値を引き継いだ状態です（今回の評価はまだ記録していません）。点線の値は未確認です。評価者と評価日を確認してください。':unsaved()?'入力中（この内容はまだ履歴に記録していません）':'';
   $('#after').hidden=!(h&&recorded());
-  const last=latest(skey(st.f),h||[]),showB=!!(last&&complete(st.f)&&!hasInput()&&!st.base&&Roster.evaluable(roster,st.f.sid));
+  const last=latest(skey(st.f),h||[]),showB=!!(last&&complete(st.f)&&!hasInput()&&!st.base&&canEval(st.f));
   $('#banner').hidden=!showB;if(showB)$('#bannerText').textContent=`同じ対象の前回記録（${last.f.date}）があります。`;
 }
 
@@ -208,8 +229,15 @@ function syncForm(){
   const opt=list.map(s=>[s.id,`${s.stopped?'【利用停止中】':''}${s.name}（${s.id}）`]);
   if(f.sid&&!list.some(s=>s.id===f.sid))opt.unshift([f.sid,`${subjectName(f)}（${f.sid}）`]);
   options($('#sid'),opt,f.sid,roster?(opt.length?`選んでください（${opt.length}件）`:'該当がありません'):'名簿がありません');
-  $('#sidNote').textContent=f.sid&&roster&&!Roster.evaluable(roster,f.sid)?'この対象は現在、新しい評価を記録できません（利用停止中または対象外）。過去の記録は履歴で見られます。':'';
-  const ps=(readPersons()||[]).filter(p=>p.sid===f.sid);
+  $('#sidNote').textContent=f.sid&&roster&&!canEval(f)?'この対象は現在、新しい評価を記録できません（利用停止中または対象外）。過去の記録は履歴で見られます。':'';
+  const parent=!!f.sid&&f.sid.endsWith('-00');$('#subBox').hidden=!parent;
+  const us=parent?(readUnits()||[]).filter(u=>u.parent===f.sid&&(all||u.status==='active'||u.id===f.lid)):[];
+  const names=us.map(u=>u.name.normalize('NFKC'));
+  $('#lid').textContent='';
+  $('#lid').append(el('option',{value:'',textContent:'組織全体（-00）'}),...us.map(u=>el('option',{value:u.id,textContent:`${u.status==='active'?'':'【利用停止中】'}${u.name}${names.filter(n=>n===u.name.normalize('NFKC')).length>1?`（ID末尾 ${u.id.slice(-4)}）`:''}`})));
+  if(f.lid&&!us.some(u=>u.id===f.lid))$('#lid').append(el('option',{value:f.lid,textContent:unitName(f)||f.lid}));
+  $('#lid').value=f.lid||'';
+  const ps=(readPersons()||[]).filter(p=>samePlace(p,f));
   options($('#pid'),ps.map(p=>[p.id,p.id]),f.pid,!f.sid?'先に所属を選んでください':ps.length?'選んでください':'未作成です');
   $('#pidRow').hidden=!ind;$('#whoRow').hidden=ind;
 }
@@ -226,11 +254,12 @@ async function loadRoster(){
 // 対象を変えたとき：自分で入力した内容がなければ、新しい対象の前回値を入れる
 function setSubject(k,v){
   const replace=!hasInput()||st.pristine||recorded();
-  st.f[k]=v;if(k==='sid'){st.f.pid=''}if(k!=='pid'||v)st.f.org=Roster.find(roster,st.f.sid)?.name||'';
+  st.f[k]=v;if(k==='sid'){st.f.lid='';st.f.pid=''}if(k==='lid'){st.f.pid=''}if(k!=='pid'||v)st.f.org=Roster.find(roster,st.f.sid)?.name||'';
+  st.f.lname=unitOf(st.f.lid)?.name||'';$('#unitMsg').textContent='';
   $('#msg').textContent='';
   if(replace){
     const f={...st.f};st=fresh();st.f=f;
-    const x=complete(f)&&Roster.evaluable(roster,f.sid)?latest(skey(f),readHist()||[]):null;
+    const x=complete(f)&&canEval(f)?latest(skey(f),readHist()||[]):null;
     if(x){fillFrom(x);st.f.who=x.f.who}
     render();save();
   }else{syncForm();save();status();$('#state').textContent='入力中の内容を残したまま対象を変えました。この対象の評価で間違いないか確認してください。'}
@@ -242,9 +271,10 @@ function fillFrom(x){
 }
 function carryFrom(x){
   const same=skey(st.f)===skey(x.f),who=x.f.unit==='個人'?'':same&&st.f.who?st.f.who:x.f.who;
-  st=fresh();st.f={...x.f,who,date:today(),org:subjectName(x.f)};fillFrom(x);cur=0;showScreen('form');render();save();window.scrollTo(0,0)
+  st=fresh();st.f={...x.f,who,date:today(),org:subjectName(x.f),lname:unitName(x.f)};fillFrom(x);cur=0;showScreen('form');render();save();window.scrollTo(0,0)
 }
 $('#sid').onchange=e=>setSubject('sid',e.target.value);
+$('#lid').onchange=e=>setSubject('lid',e.target.value);
 $('#pid').onchange=e=>setSubject('pid',e.target.value);
 $('#unit').onchange=e=>setSubject('unit',e.target.value);
 for(const k of ['date','who'])$('#'+k).oninput=e=>{st.f[k]=e.target.value;const p=st.pristine;save();st.pristine=p;status()};
@@ -255,12 +285,12 @@ function newPersonId(){const a=new Uint8Array(20),c='ABCDEFGHJKLMNPQRSTUVWXYZ234
 const pidSay=t=>$('#state').textContent=t;
 function addPerson(id){
   const ps=readPersons();if(!ps){pidSay('個人IDの保存データを読み取れません。');return false}
-  if(!ps.some(p=>p.id===id&&p.sid===st.f.sid)&&!writeKey(UKEY,[...ps,{id,sid:st.f.sid,created:new Date().toISOString()}])){pidSay('個人IDを保存できませんでした。');return false}
+  if(!ps.some(p=>p.id===id&&samePlace(p,st.f))&&!writeKey(UKEY,[...ps,{id,sid:st.f.sid,lid:st.f.lid||'',created:new Date().toISOString()}])){pidSay('個人IDを保存できませんでした。');return false}
   setSubject('pid',id);syncForm();return true
 }
 $('#genP').onclick=async()=>{
-  if(!Roster.evaluable(roster,st.f.sid))return pidSay('先に、利用中の所属を選んでください。');
-  if((readPersons()||[]).some(p=>p.sid===st.f.sid)&&!await ask('この所属には、この端末で作成済みの個人IDがあります。同じ人なら作らずに選んでください。\n別の人用に新しいIDを作りますか？','新しく作る'))return;
+  if(!canEval(st.f))return pidSay('先に、利用中の所属を選んでください。');
+  if((readPersons()||[]).some(p=>samePlace(p,st.f))&&!await ask('この所属には、この端末で作成済みの個人IDがあります。同じ人なら作らずに選んでください。\n別の人用に新しいIDを作りますか？','新しく作る'))return;
   if(addPerson(newPersonId()))pidSay('個人IDを作成しました。端末の変更に備えて、記録を保存したらバックアップしてください。')
 };
 $('#usePid').onclick=()=>{
@@ -271,11 +301,72 @@ $('#usePid').onclick=()=>{
 };
 $('#copyPid').onclick=()=>{if(!st.f.pid)return pidSay('個人IDを選んでください。');navigator.clipboard?.writeText(st.f.pid).then(()=>pidSay('個人IDをコピーしました。'),()=>pidSay('コピーできませんでした。'))};
 $('#delPid').onclick=async()=>{
-  const id=st.f.pid,sid=st.f.sid;if(!id)return pidSay('個人IDを選んでください。');
+  const id=st.f.pid,place={sid:st.f.sid,lid:st.f.lid||''};if(!id)return pidSay('個人IDを選んでください。');
   const h=readHist(),ps=readPersons();if(!h||!ps)return pidSay('保存データを読み取れません。');
-  if(h.some(x=>x.f.pid===id&&x.f.sid===sid))return pidSay('保存した記録があるため、登録から外せません。');
+  if(h.some(x=>x.f.pid===id&&samePlace(x.f,place)))return pidSay('保存した記録があるため、登録から外せません。');
   if(!await ask(`個人ID ${id} を登録から外します。よろしいですか？`,'外す'))return;
-  writeKey(UKEY,ps.filter(p=>!(p.id===id&&p.sid===sid)));setSubject('pid','');syncForm()
+  writeKey(UKEY,ps.filter(p=>!(p.id===id&&samePlace(p,place))));setSubject('pid','');syncForm()
+};
+
+// ---- 組織内の事業所 ----
+const unitSay=t=>$('#unitMsg').textContent=t;
+const normName=v=>String(v).normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
+const cleanName=()=>$('#unitName').value.replace(/[\s\u3000]+/g,' ').trim();
+const newUnitId=parent=>{const a=new Uint8Array(10),c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';crypto.getRandomValues(a);return `${parent}-L-${[...a].map(n=>c[n%32]).join('')}`};
+function nameError(list,parent,name,self){
+  if(!name)return '事業所名を入力してください。';
+  if(list.some(u=>u.parent===parent&&u.id!==self&&normName(u.name)===normName(name)))return '同じ名前の事業所が登録されています（利用停止中を含む）。';
+  return ''
+}
+function saveUnits(list){if(writeKey(LKEY,list))return true;unitSay('保存できませんでした。');return false}
+$('#addUnit').onclick=()=>{
+  const f=st.f,list=readUnits(),name=cleanName();if(!list)return unitSay('登録データを読み取れないため、操作を停止しています。');
+  if(!f.sid.endsWith('-00')||!Roster.evaluable(roster,f.sid))return unitSay('この組織には、現在新しい事業所を登録できません。');
+  const err=nameError(list,f.sid,name);if(err)return unitSay(err);
+  const u={id:newUnitId(f.sid),parent:f.sid,name,status:'active',created:new Date().toISOString()};
+  if(!saveUnits([...list,u]))return;
+  $('#unitName').value='';setSubject('lid',u.id);syncForm();unitSay(`「${name}」を登録して選びました。`)
+};
+const picked=()=>{const u=unitOf(st.f.lid);if(!u)unitSay('先に、組織内の事業所を選んでください。');return u};
+$('#renameUnit').onclick=async()=>{
+  const u=picked(),name=cleanName();if(!u)return;const err=nameError(readUnits(),u.parent,name,u.id);if(err)return unitSay(err);
+  if(!await ask(`「${u.name}」を「${name}」に変更します。過去の記録は同じ事業所として引き継ぎます。別の事業所は、新しく登録してください。`,'変更する'))return;
+  if(!saveUnits(readUnits().map(x=>x.id===u.id?{...x,name}:x)))return;
+  st.f.lname=name;$('#unitName').value='';save();syncForm();status();unitSay('名称を変更しました。')
+};
+$('#stopUnit').onclick=async()=>{
+  const u=picked();if(!u)return;const stop=u.status==='active';
+  if(!await ask(stop?`「${u.name}」を利用停止にします。過去の記録は見られますが、新しい評価は記録できなくなります。`:`「${u.name}」の利用を再開します。`,stop?'利用停止にする':'再開する'))return;
+  if(!saveUnits(readUnits().map(x=>x.id===u.id?{...x,status:stop?'stopped':'active'}:x)))return;
+  syncForm();status();unitSay(stop?'利用停止にしました。':'利用を再開しました。')
+};
+$('#delUnit').onclick=async()=>{
+  const u=picked();if(!u)return;const h=readHist(),ps=readPersons();if(!h||!ps)return unitSay('保存データを読み取れません。');
+  if(h.some(x=>x.f.lid===u.id)||ps.some(p=>p.lid===u.id))return unitSay('記録や個人IDがあるため削除できません。使わない場合は利用停止にしてください。');
+  if(!await ask(`「${u.name}」の登録を削除します。一覧ファイルを配った後は、削除せず利用停止にしてください。${hasInput()?'\n入力中の内容は残り、組織全体（-00）が選ばれます。':''}`,'削除する'))return;
+  if(!saveUnits(readUnits().filter(x=>x.id!==u.id)))return;
+  setSubject('lid','');syncForm();unitSay('削除しました。')
+};
+$('#expUnits').onclick=()=>{
+  const list=(readUnits()||[]).filter(u=>u.parent===st.f.sid);if(!list.length)return unitSay('この組織の登録はまだありません。');
+  download(`HPH組織内事業所一覧_${st.f.sid}_${today()}.json`,JSON.stringify({app:'hph-internal-units',format:1,parent:st.f.sid,units:list},null,1),'application/json','#unitMsg')
+};
+// 読み込みは追加だけ。この端末の登録は書き換えない
+$('#impUnits').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;e.target.value='';let d;
+  try{d=JSON.parse(await file.text())}catch(x){}
+  if(!isObj(d)||d.app!=='hph-internal-units'||d.format!==1||!Array.isArray(d.units)||!d.units.every(u=>validUnit(u)&&u.parent===d.parent))return unitSay('一覧ファイルとして読み込めませんでした。');
+  if(d.parent!==st.f.sid)return unitSay(`別の組織（${d.parent}）の一覧です。その組織を選んでから読み込んでください。`);
+  const list=readUnits();if(!list)return unitSay('登録データを読み取れないため、読み込めません。');
+  const next=list.slice(),clash=[],diff=[];let added=0;
+  for(const u of d.units){
+    const mine=next.find(x=>x.id===u.id);
+    if(mine){if(mine.name!==u.name||mine.status!==u.status)diff.push(`${mine.name}（ファイルでは「${u.name}」${u.status==='active'?'利用中':'利用停止中'}）`);continue}
+    if(nameError(next,u.parent,u.name)){clash.push(u.name);continue}
+    next.push({id:u.id,parent:u.parent,name:u.name,status:u.status,created:u.created});added++
+  }
+  if(!saveUnits(next))return;syncForm();
+  unitSay(`${added}件を追加しました。`+(clash.length?`同じ名前で別に登録済みのため追加しなかったもの：${clash.join('、')}。この端末の登録に記録がなければ、削除してから読み込み直してください。`:'')+(diff.length?`この端末と内容が違うもの（変更していません。必要なら手で直してください）：${diff.join('、')}。`:''))
 };
 
 // ---- 入力画面 ----
@@ -352,8 +443,8 @@ $('#next').onclick=()=>{const t=items.find(i=>!st.r[i.id]||st.c[i.id]);if(!t){$(
 // ---- CSVとダウンロード ----
 const csvRows=rows=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')};
 function csvText(list){
-  const rows=[['記録ID','保存日時','評価票の版','記録時のアプリの版','名簿の版','評価単位','対象ID','会員番号','枝番','個人ID','法人・事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
-  for(const x of list){const sid=x.f.sid||'',base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.id?x.appVer||'':APP_VERSION,x.id?x.rosterRevision||'':roster?.revision||'',x.f.unit,sid,sid.slice(0,9),sid.slice(10),x.f.unit==='個人'?x.f.pid||'':'',x.f.org||'',x.f.date||'',x.f.unit==='個人'?'':x.f.who||''];
+  const rows=[['記録ID','保存日時','評価票の版','記録時のアプリの版','名簿の版','評価単位','対象ID','会員番号','枝番','個人ID','法人・事業所名','組織内事業所ID','組織内事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
+  for(const x of list){const sid=x.f.sid||'',base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.id?x.appVer||'':APP_VERSION,x.id?x.rosterRevision||'':roster?.revision||'',x.f.unit,sid,sid.slice(0,9),sid.slice(10),x.f.unit==='個人'?x.f.pid||'':'',x.f.org||'',x.f.lid||'',unitName(x.f),x.f.date||'',x.f.unit==='個人'?'':x.f.who||''];
    DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
     s.items.forEach(i=>{const v=x.r[i.id];rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,v==='NA'?'該当なし':v||'',!v?'':x.c[i.id]?'前回値のまま':'確認済み',''])});
     rows.push([...base,'備考',s.id,cn,sn,'','','',!x.n[s.id]?'':x.cn[s.id]?'前回値のまま':'確認済み',x.n[s.id]||''])}))}
@@ -375,8 +466,8 @@ $('#commit').onclick=e=>{
   const b=e.target,say=t=>$('#state').textContent=t;
   if(!roster)return say('名簿を読み込めていないため、記録できません。');
   if(!st.f.sid)return say('法人・事業所を選んでください。');
-  if(!Roster.evaluable(roster,st.f.sid))return say('この対象は現在、新しい評価を記録できません（利用停止中または対象外）。');
-  if(st.f.unit==='個人'&&!(readPersons()||[]).some(p=>p.sid===st.f.sid&&p.id===st.f.pid))return say('個人IDを選ぶか、作成してください。');
+  if(!canEval(st.f))return say('この対象は現在、新しい評価を記録できません（利用停止中または対象外）。');
+  if(st.f.unit==='個人'&&!(readPersons()||[]).some(p=>samePlace(p,st.f)&&p.id===st.f.pid))return say('個人IDを選ぶか、作成してください。');
   if(!st.f.date)return say('評価日を入力してください。');
   if(!hasInput())return say('評価がまだ入力されていません。');
   const h=readHist();if(h===null)return status();
@@ -390,7 +481,7 @@ $('#commit').onclick=e=>{
    const now=readHist();if(now===null)return status();
    const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
    const ind=st.f.unit==='個人';
-   const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,appVer:APP_VERSION,rosterRevision:roster.revision,f:{unit:st.f.unit,sid:st.f.sid,pid:ind?st.f.pid:'',org:Roster.find(roster,st.f.sid).name,date:st.f.date,who:ind?'':st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
+   const rec=JSON.parse(JSON.stringify({id,savedAt:new Date().toISOString(),ver:VER,appVer:APP_VERSION,rosterRevision:roster.revision,f:{unit:st.f.unit,sid:st.f.sid,pid:ind?st.f.pid:'',org:Roster.find(roster,st.f.sid).name,lid:st.f.lid||'',lname:unitName(st.f),date:st.f.date,who:ind?'':st.f.who||''},r:st.r,n:st.n,c:st.c,cn:st.cn,base:st.base}));
    if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
    st.saved=snapshot();st.savedId=id;st.pristine=false;save();status();say('履歴に記録しました。バックアップも書き出してください。続けてAIで分析できます。')
   })
@@ -416,7 +507,7 @@ function drawHist(){
   for(const[k,v]of keys)sel.append(el('option',{value:k,textContent:v}));
   sel.value=selKey;sel.onchange=()=>{selKey=sel.value;drawHist()};
   const list=(h||[]).filter(x=>skey(x.f)===selKey).sort(order);
-  const can=!!list.length&&Roster.evaluable(roster,list[0].f.sid);
+  const can=!!list.length&&canEval(list[0].f);
   $('#startNew').disabled=!can;$('#sBackup').disabled=$('#sCsv').disabled=!list.length;
   if(list.length&&!can)$('#records').append(el('p',{className:'warn',textContent:'この対象は利用停止中または対象外のため、新しい評価は始められません。閲覧・差分・書き出しはできます。'}));
   if(!list.length)$('#records').append(el('p',{textContent:'記録はまだありません。'}));
@@ -465,14 +556,17 @@ $('#blank').onclick=async()=>{if(unsaved()&&!st.pristine&&!await ask('入力中�
 // ---- バックアップ ----
 function exportBackup(name,records,persons,extra){
   const a=readAi();if(!a){$('#hmsg').textContent='AIの回答の保存データを読み取れないため、書き出せません。';return}
-  const ids=new Set(records.map(x=>x.id));
-  download(name,JSON.stringify({app:'hph2020-self-assessment',format:2,ver:VER,appVer:APP_VERSION,persons,records,ai:a.filter(x=>ids.has(x.recordId)),...extra}),'application/json','#hmsg')
+  const ids=new Set(records.map(x=>x.id)),all=readUnits();if(!all){$('#hmsg').textContent='組織内事業所の保存データを読み取れないため、書き出せません。';return}
+  const used=new Set([...records.map(x=>x.f.lid),...persons.map(p=>p.lid),extra?.draft?.f.lid]),units=extra?.draft?all:all.filter(u=>used.has(u.id));
+  // 組織内事業所を含むファイルは形式3。旧版が組織全体の記録と混ぜて読み込まないようにする
+  const format=units.length||records.some(x=>x.f.lid)?3:2;
+  download(name,JSON.stringify({app:'hph2020-self-assessment',format,ver:VER,appVer:APP_VERSION,units,persons,records,ai:a.filter(x=>ids.has(x.recordId)),...extra}),'application/json','#hmsg')
 }
 $('#backup').onclick=()=>{const h=readHist(),p=readPersons();if(!h||!p){$('#hmsg').textContent='保存データを読み取れないため、書き出せません。';return}exportBackup(`HPH自己評価_全対象バックアップ_${today()}.json`,h,p,{draft:st})};
 const subjectRecs=()=>(readHist()||[]).filter(x=>skey(x.f)===selKey).sort(order);
 $('#sBackup').onclick=()=>{
   const list=subjectRecs(),p=readPersons();if(!list.length||!p)return;const f=list[0].f;
-  exportBackup(`HPH自己評価_${f.sid}${f.unit==='個人'?'_'+f.pid.slice(0,7):''}_${today()}.json`,list,f.unit==='個人'?p.filter(x=>x.sid===f.sid&&x.id===f.pid):[])
+  exportBackup(`HPH自己評価_${f.sid}${f.unit==='個人'?'_'+f.pid.slice(0,7):''}_${today()}.json`,list,f.unit==='個人'?p.filter(x=>samePlace(x,f)&&x.id===f.pid):[])
 };
 $('#sCsv').onclick=()=>{const list=subjectRecs();if(list.length)download(`HPH自己評価_対象別履歴_${today()}.csv`,csvText(list),'text/csv','#hmsg')};
 $('#allcsv').onclick=()=>{const h=readHist();if(!h||!h.length){$('#hmsg').textContent='保存済みの記録がありません。';return}download(`HPH自己評価_全履歴_${today()}.csv`,csvText(h.slice().sort(order)),'text/csv','#hmsg')};
@@ -481,16 +575,21 @@ $('#restore').onchange=async e=>{
   try{
    const d=JSON.parse(await file.text());
    if(d.app!=='hph2020-self-assessment')throw 0;
-   if(d.format!==2)msg='旧版のバックアップは、この版では読み込みません（旧版のデータは試験データの扱いです）。';
+   if(d.format!==2&&d.format!==3)msg='この形式のバックアップは読み込めません（旧版のデータは試験データの扱いです）。';
    else{
-    const persons=d.persons??[],ai=d.ai??[];
+    const persons=d.persons??[],ai=d.ai??[],units=d.units??[];
+    if(!Array.isArray(units)||!units.every(validUnit))throw 0;
+    const l=readUnits();if(!l)throw 0;const nextL=l.slice();
     if(!Array.isArray(d.records)||!d.records.every(validRec)||!Array.isArray(persons)||!persons.every(validPerson)||!Array.isArray(ai)||!ai.every(validAi))throw 0;
     const h=readHist(),p=readPersons(),a=readAi();if(!h||!p||!a)throw 0;
     const ids=new Set(h.map(x=>x.id)),add=d.records.filter(x=>!ids.has(x.id)&&ids.add(x.id));
     const nextP=p.slice();
-    for(const x of [...persons,...d.records.filter(x=>x.f.unit==='個人').map(x=>({id:x.f.pid,sid:x.f.sid,created:x.savedAt}))])if(!nextP.some(y=>y.id===x.id&&y.sid===x.sid))nextP.push({id:x.id,sid:x.sid,created:x.created});
+    for(const x of [...persons,...d.records.filter(x=>x.f.unit==='個人').map(x=>({id:x.f.pid,sid:x.f.sid,lid:x.f.lid||'',created:x.savedAt}))])if(!nextP.some(y=>y.id===x.id&&samePlace(y,x)))nextP.push({id:x.id,sid:x.sid,lid:x.lid||'',created:x.created});
+    // 記録や個人IDが使う組織内事業所を、IDをもとに補う（登録済みのものは書き換えない）
+    for(const u of [...units,...d.records.filter(x=>x.f.lid).map(x=>({id:x.f.lid,parent:x.f.sid,name:x.f.lname||x.f.lid,status:'active',created:x.savedAt}))])if(validUnit(u)&&!nextL.some(y=>y.id===u.id))nextL.push({id:u.id,parent:u.parent,name:u.name,status:u.status,created:u.created});
     const aids=new Set(a.map(x=>x.id)),addA=ai.filter(x=>ids.has(x.recordId)&&!aids.has(x.id)&&aids.add(x.id));
-    if(!writeKey(UKEY,nextP))msg='保存できませんでした。';
+    if(!writeKey(LKEY,nextL))msg='保存できませんでした。';
+    else if(!writeKey(UKEY,nextP))msg='保存できませんでした。';
     else if(!writeKey(AKEY,[...a,...addA])){writeKey(UKEY,p);msg='保存できませんでした。'}
     else if(!writeHist([...h,...add])){writeKey(UKEY,p);writeKey(AKEY,a);msg='保存できませんでした。'}
     else msg=`記録${add.length}件、AIの回答${addA.length}件を追加しました（重複した記録 ${d.records.length-add.length}件）。入力中の内容は変更していません。`;
@@ -541,10 +640,10 @@ function refRows(x){
   return DATA.flatMap(c=>[row(`基準${c.id}`,idsC(c)),...c.subs.map(s=>row(`　${s.id}`,idsS(s)))])
 }
 function refCsv(list){
-  const rows=[['注記','記録時のアプリの版','記録ID','評価日','対象ID','個人ID','法人・事業所名','区分','番号','名称','中央値（参考値）','平均（参考値）','使用項目数','項目数','該当なし','未回答','未確認']];
+  const rows=[['注記','記録時のアプリの版','記録ID','評価日','対象ID','個人ID','法人・事業所名','組織内事業所ID','組織内事業所名','区分','番号','名称','中央値（参考値）','平均（参考値）','使用項目数','項目数','該当なし','未回答','未確認']];
   for(const x of list)for(const c of DATA){
    for(const [kind,o,ids] of [['基準',c,idsC(c)],...c.subs.map(s=>['サブ基準',s,idsS(s)])]){
-    const s=stats(x,ids);rows.push([REF,x.appVer||'',x.id,x.f.date,x.f.sid,x.f.unit==='個人'?x.f.pid:'',x.f.org,kind,o.id,o.title,s.med===null?'':s.med,s.mean===null?'':Math.round(s.mean*100)/100,s.n,s.total,s.na,s.none,s.unc])}}
+    const s=stats(x,ids);rows.push([REF,x.appVer||'',x.id,x.f.date,x.f.sid,x.f.unit==='個人'?x.f.pid:'',x.f.org,x.f.lid||'',unitName(x.f),kind,o.id,o.title,s.med===null?'':s.med,s.mean===null?'':Math.round(s.mean*100)/100,s.n,s.total,s.na,s.none,s.unc])}}
   return csvRows(rows)
 }
 const BINS=[['1–2',1,2,'--b1'],['3–4',3,4,'--b2'],['5–6',5,6,'--b3'],['7–8',7,8,'--b4'],['9–10',9,10,'--b5']];
@@ -617,7 +716,7 @@ function buildPrompt(x,withNotes,withNames){
   '3. 改善提案（優先順位の高い順。具体的な行動、担当の案、期限の案、確認する指標）',
   '4. 次の評価までに確認する情報','',
   '【対象】',`評価単位：${x.f.unit}`,`評価日：${x.f.date}`+(prev?`（前回：${prev.f.date}）`:'')];
-  if(withNames){L.push(`法人・事業所名：${x.f.org}`,`対象ID：${x.f.sid}`);if(x.f.unit==='個人')L.push(`個人ID：${x.f.pid}`)}
+  if(withNames){L.push(`法人・事業所名：${x.f.org}`,`対象ID：${x.f.sid}`);if(x.f.lid)L.push(`組織内の事業所名：${unitName(x.f)}`,`組織内事業所ID：${x.f.lid}`);if(x.f.unit==='個人')L.push(`個人ID：${x.f.pid}`)}
   for(const c of DATA){
    const s=stats(x,idsC(c));
    L.push('',`■基準${c.id}. ${c.title}`,`参考値：中央値 ${f1(s.med)}／平均 ${f1(s.mean)}（使用${s.n}/${s.total}項目、該当なし${s.na}、未回答${s.none}、未確認${s.unc}）`);
