@@ -18,10 +18,21 @@ a{color:var(--ac)}
 </style></head><body><main>
 <p><a href="./">← 自己評価の画面へ</a></p>
 <h1>管理者画面（事務局用）</h1>
-<p><a href="#fbSection">届いた意見</a>　｜　<a href="#rosterSection">会員名簿の管理</a></p>
+<section id="login">
+<form id="loginForm">
+<label class="f">ID<input id="lgId" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label class="f">パスワード<input id="lgPw" type="password" autocomplete="current-password"></label>
+<div class="act"><button id="lgBtn" type="submit" disabled>ログイン</button><button id="lgRetry" type="button" hidden>読み直す</button></div>
+</form>
+<p id="lgMsg" class="warn small" role="status"></p>
+</section>
+<div id="adminBody" hidden>
+<div class="act"><span id="who" class="small"></span><button id="logout" type="button" hidden>ログアウト</button></div>
+<p id="noLogin" class="warn" hidden>ログインは未設定です。下の「ログインの管理」でIDとパスワードを登録するまで、この画面は誰でも開けます。</p>
+<p><a href="#fbSection">届いた意見</a>　｜　<a href="#rosterSection">会員名簿の管理</a>　｜　<a href="#userSection">ログインの管理</a></p>
 <section id="fbSection">
 <h2>届いた意見</h2>
-<p class="small">意見用の公開リポジトリから読み込みます。<b>この画面にログインや閲覧制限はなく</b>、意見は誰でも見られます。新しい順（受付日ごと。同じ日の中の順番は受付順ではありません）に表示します。届いた直後の意見は、少し待つと表示されます。</p>
+<p class="small">意見用の公開リポジトリから読み込みます。この画面のログインは画面を開きにくくするためのもので、<b>意見は公開されていて誰でも見られます</b>。新しい順（受付日ごと。同じ日の中の順番は受付順ではありません）に表示します。届いた直後の意見は、少し待つと表示されます。</p>
 <div class="act"><button id="fbReload" type="button">最新の意見を読み込む</button></div>
 <p id="fbInfo" class="warn small" role="status"></p>
 <label class="f">種類で絞り込む<select id="fbFilter"><option value="">すべて</option><option>使い勝手</option><option>希望・要望</option><option>不具合</option><option>その他</option></select></label>
@@ -64,9 +75,24 @@ a{color:var(--ac)}
 <div class="act"><button id="export" type="button">members.json を書き出す</button><button id="log" type="button">変更記録（管理用の控え）を書き出す</button></div>
 <p class="small">停止日などの変更日時は公開ファイルに入れません。<b>変更記録は書き出すたびに事務局で保管してください</b>（この画面を閉じると消えます）。</p>
 <ol class="small"><li>GitHubのリポジトリを開き、「Add file」→「Upload files」を選びます。</li><li>書き出した members.json（ファイル名を変えない）をアップロードし、「Commit changes」を押します。</li><li>数分後に自己評価の画面を開き、版の番号が変わったことを確認します。</li></ol>
+<h2 id="userSection">ログインの管理</h2>
+<p class="small">このログインは<b>簡易なもの</b>です。画面を気軽に開けないようにしますが、<b>技術的には回避できます</b>。名簿・意見・共有データは公開されたままです。<br>
+設定ファイルにはIDと、パスワードから計算した値が入り、<b>誰でも見られます</b>。短いパスワードは推測されるおそれがあります。<b>12文字以上で、他で使っていないもの</b>にしてください。IDには氏名やメールアドレスを使わないでください。</p>
+<div id="usList"></div>
+<form id="usForm">
+<label class="f">ID（半角英数字と . _ - 、3〜32文字）<input id="usId" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label class="f">パスワード（12文字以上）<input id="usPw" type="password" autocomplete="new-password"></label>
+<label class="f">パスワード（確認）<input id="usPw2" type="password" autocomplete="new-password"></label>
+<div class="act"><button id="usAdd" type="submit">一覧に追加する（同じIDは差し替え）</button></div>
+</form>
+<p id="usMsg" class="warn small" role="status"></p>
+<p id="usState" class="warn small" role="status"></p>
+<label class="f">admin-users.json の内容<textarea id="usOut" rows="8" readonly></textarea></label>
+<div class="act"><button id="usCopy" type="button">この内容をコピーする</button></div>
+<ol class="small"><li>追加や削除をすべて終えてから、「この内容をコピーする」を押します。</li><li><a href="https://github.com/FumihiroSaitoh/hph-self-assessment/edit/main/admin-users.json" target="_blank" rel="noopener">GitHubの admin-users.json の編集画面</a>を開きます（書き込み権限が必要です）。</li><li>中身をすべて消して貼り付け、「Commit changes」を押します。</li><li>数分後にこの画面を開き直し、新しいIDでログインできることを確認します。</li></ol>
 <p id="appVer" class="small"></p>
+</div>
 </main>
 <script src="roster.js"></script>
-<script src="admin.js"></script>
-<script src="admin-feedback.js"></script>
+<script src="admin-auth.js"></script>
 </body></html>
