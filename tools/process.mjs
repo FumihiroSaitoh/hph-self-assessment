@@ -1,9 +1,10 @@
 // GitHubの投稿（Issues）を受け取り、共有データ（dataブランチの shared/会員番号.json）に反映する。
-// 使い方: node tools/process.mjs <イベントのJSON> <dataブランチのフォルダ> <結果の出力先>
+// 使い方: node tools/process.mjs <イベントのJSON> <dataブランチのフォルダ> <結果の出力先> <確認コメントの1行目の一覧>
 // 投稿の本文はファイルから読む。シェルのコマンドには渡さない。
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 
@@ -12,7 +13,7 @@ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const load=(file,name)=>vm.runInThisContext(`(()=>{const module=undefined;${read(file)};return ${name}})()`);
 const Core=load('share-core.js','ShareCore'),Roster=load('roster.js','Roster');
 
-const [eventPath,dataDir,outPath]=process.argv.slice(2);
+const [eventPath,dataDir,outPath,marksPath]=process.argv.slice(2);
 const event=JSON.parse(fs.readFileSync(eventPath,'utf8'));
 const out=o=>fs.writeFileSync(outPath,JSON.stringify(o));
 const finish=(status,comment)=>{out({status,comment});process.exit(0)};
@@ -31,26 +32,52 @@ if(event.action==='labeled'){
 }else if(event.action!=='opened')finish('ignore','');
 
 let payload;
+const data=m[2].replace(/\s+/g,'');
+const TOOBIG='投稿のデータが大きすぎます。選ぶ数を減らし、分けて投稿してください。';
 try{
-  const buf=Buffer.from(m[2].replace(/\s+/g,''),'base64');
-  const text=m[1]==='Z'?zlib.gunzipSync(buf,{maxOutputLength:5e6}):buf;
+  const buf=Buffer.from(data,'base64');
+  const text=m[1]==='Z'?zlib.gunzipSync(buf,{maxOutputLength:Core.LIMITS.payloadBytes}):buf;
+  if(text.length>Core.LIMITS.payloadBytes)finish('error',TOOBIG);
   payload=JSON.parse(text.toString('utf8'));
-}catch(e){finish('error','投稿のデータを読み取れませんでした。アプリで作り直して、新しく投稿してください。')}
+}catch(e){finish('error',e.code==='ERR_BUFFER_TOO_LARGE'?TOOBIG:'投稿のデータを読み取れませんでした。アプリで作り直して、新しく投稿してください。')}
 if(!Core.validPayload(payload))finish('error','投稿の形式が違います。');
+for(const k of ['units','records','ai'])if(payload[k].length>Core.LIMITS[k])finish('error',`一度に送れる件数を超えています（事業所${Core.LIMITS.units}件、記録${Core.LIMITS.records}件、AIの回答${Core.LIMITS.ai}件まで）。分けて投稿してください。`);
+// 表示するのも反映するのも、決まった項目だけに整えた同じ内容。形式が違うものがあれば、全体を受け付けない
+payload={app:payload.app,format:payload.format,member:payload.member,units:payload.units.map(Core.unit),records:payload.records.map(Core.record),ai:payload.ai.map(Core.answer)};
+if([...payload.units,...payload.records,...payload.ai].includes(null))finish('error','形式の違うデータ（実在しない日付など）が含まれているため、受け付けられません。アプリで内容を直して、新しく投稿してください。');
 
 const members=Object.entries(config.members||{}).find(([u])=>lower(u)===lower(author))?.[1]||[];
 const allowed=event.action==='labeled'||isAdmin(author)||members.includes(payload.member);
-// 承認する人が内容を読めるように、投稿の中身を書き出す（記号は書式や通知にならない形にする）
-const plain=v=>String(v??'').replace(/[`@<>]/g,' ');
+// 承認する人が内容をすべて読めるように書き出す（記号は書式や通知にならない形にする）
+const plain=v=>String(v??'').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,' ').replace(/[`@<>]/g,' ').replace(/\n/g,'\n    ｜');
+const marks=values=>Object.entries(values);
 function review(){
-  const L=[];
-  for(const u of payload.units)L.push(`事業所：${plain(u?.name)}（${plain(u?.status)}）`);
-  for(const x of payload.records){L.push(`記録：${plain(x?.f?.sid)} ${plain(x?.f?.unit)} ${plain(x?.f?.date)} ${plain(x?.f?.org)} ${plain(x?.f?.lname)} 評価者：${plain(x?.f?.who)} ${plain(x?.f?.pid)}`);
-    for(const[k,v]of Object.entries(x?.n||{}))if(v)L.push(`  備考 ${plain(k)}：${plain(v)}`)}
-  for(const a of payload.ai)L.push(`AIの回答（${plain(a?.ai)}）：${plain(a?.answer)}`,`  送った指示文：${plain(a?.prompt)}`);
-  const t=L.join('\n');return t.length>50000?t.slice(0,50000)+'\n（長いため省略。残りはデータを展開して確認してください）':t
+  const L=[`件数：事業所 ${payload.units.length}、記録 ${payload.records.length}、AIの回答 ${payload.ai.length}`];
+  for(const u of payload.units)L.push(`■事業所：${plain(u.name)}（${plain(u.status)}）`,`  ID ${u.id}／親 ${u.parent}／登録 ${u.created}／更新 ${u.updated}`);
+  for(const x of payload.records){
+    const f=x.f;
+    L.push(`■記録：${f.sid}（${f.unit}）評価日 ${f.date}`,`  法人・事業所名：${plain(f.org)}`,`  事業所内の名称：${plain(f.lname)}　${f.lid}`,`  評価者：${plain(f.who)}　個人ID：${plain(f.pid)}`,
+      `  記録ID ${x.id}／保存 ${x.savedAt}／引き継ぎ元 ${plain(x.base)}／版 ${plain(x.appVer)}／名簿 ${x.rosterRevision}`);
+    L.push(`  点数（${marks(x.r).length}項目。*は未確認）：`+marks(x.r).map(([k,v])=>`${k}=${v}${x.c[k]?'*':''}`).join(' '));
+    const extra=Object.keys(x.c).filter(k=>!x.r[k]);if(extra.length)L.push('  点数のない未確認の印：'+extra.join(' '));
+    for(const[k,v]of marks(x.n))if(v)L.push(`  備考 ${k}${x.cn[k]?'（未確認）':''}：${plain(v)}`);
+    const extraN=Object.keys(x.cn).filter(k=>!x.n[k]);if(extraN.length)L.push('  記述のない未確認の印：'+extraN.join(' '))
+  }
+  for(const a of payload.ai)L.push(`■AIの回答（${plain(a.ai)}）ID ${a.id}／記録 ${a.recordId}／保存 ${a.savedAt}／版 ${plain(a.appVer)}`,`  回答：${plain(a.answer)}`,`  送った指示文：${plain(a.prompt)}`);
+  return L.join('\n')
 }
-if(!allowed)finish('pending',`投稿を受け付けました。管理者の承認後に反映します（会員番号 ${payload.member}）。\n\n管理者の方へ：下の内容を確認して、ラベル「承認」を付けると反映します。\n\n\`\`\`text\n${review()}\n\`\`\``);
+// 承認は、確認コメントに書いた内容にだけ有効。コメントの1行目に、そのときのデータの値（SHA-256）を残す
+const digest=crypto.createHash('sha256').update(m[1]+':'+data).digest('hex');
+const mark=`<!-- hph-review sha256:${digest} -->`;
+const past=(marksPath&&fs.existsSync(marksPath)?fs.readFileSync(marksPath,'utf8'):'').split('\n').map(v=>v.trim()).filter(v=>/^<!-- hph-review sha256:[0-9a-f]{64} -->$/.test(v));
+const reviewed=past.length>0&&past[past.length-1]===mark;
+function askReview(lead){
+  const comment=`${mark}\n${lead}\n\n管理者の方へ：投稿の本文ではなく、**このコメントの内容**を最後まで確認してから、ラベル「承認」を付けてください。確認した後に本文が変わった場合は反映されません。\n\n\`\`\`text\n${review()}\n\`\`\``;
+  if(comment.length>60000)finish('error','内容が大きく、確認用のコメントにすべて表示できないため、受け付けられません。選ぶ数を減らし、分けて投稿してください。');
+  finish('pending',comment)
+}
+if(event.action==='labeled'&&!reviewed)askReview(past.length?'**投稿の内容が、前に確認用に表示した内容から変わっています。** まだ反映していません。下の新しい内容を確認し直してください。':'まだ反映していません。下の内容を確認してから、もう一度ラベル「承認」を付けてください。');
+if(!allowed)askReview(`投稿を受け付けました。管理者の承認後に反映します（会員番号 ${payload.member}）。`);
 
 const roster=JSON.parse(read('members.json'));
 if(!Roster.valid(roster)||!roster.members.some(x=>x.no===payload.member))finish('error',`会員番号 ${payload.member} は名簿にありません。`);

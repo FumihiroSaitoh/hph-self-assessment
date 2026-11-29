@@ -10,6 +10,7 @@ jobs:
   apply:
     if: contains(github.event.issue.body, 'HPH-SHARE-1:') && (github.event.action == 'opened' || github.event.label.name == '承認')
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Save to data branch

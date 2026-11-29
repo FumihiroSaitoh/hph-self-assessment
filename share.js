@@ -38,6 +38,16 @@ function mergeUnits(remote){
   if(!writeKey(LKEY,next))throw new Error('quota');
   writeMeta(meta);if(Object.keys(aliases).length)remap(aliases)
 }
+// 保存の途中で失敗したら、読み込む前の状態に戻す
+function allOrNothing(fn){
+  const keys=[HKEY,AKEY,UKEY,LKEY,SKEY,KEY],before=keys.map(k=>localStorage.getItem(k)),draft=JSON.stringify(st);
+  try{return fn()}catch(e){
+    const changed=keys.map((k,i)=>[k,before[i]]).filter(([k,v])=>localStorage.getItem(k)!==v);
+    changed.forEach(([k])=>localStorage.removeItem(k)); // 先に空けてから、元の内容を書き戻す
+    changed.forEach(([k,v])=>{if(v!==null)try{localStorage.setItem(k,v)}catch(err){}});
+    st=JSON.parse(draft);throw e
+  }
+}
 function mergeStore(d){
   if(d.aliases&&Object.keys(d.aliases).length)remap(d.aliases);
   mergeUnits(d.units);
@@ -61,7 +71,9 @@ async function getJson(name){
   const res=await fetch(`${BASE}${name}?t=${Math.floor(Date.now()/60000)}`,{cache:'no-store'});
   if(res.status===404)return null;
   if(!res.ok)throw new Error('net');
-  return res.json()
+  const text=await res.text();
+  if(text.length>ShareCore.LIMITS.storeBytes*2)throw new Error('toobig');
+  return JSON.parse(text)
 }
 const members=new Set();
 const memberOf=sid=>(sid||'').slice(0,9);
@@ -83,12 +95,12 @@ function pull(extra){
         if(!index?.members.includes(m))continue;
         const d=await getJson(m+'.json');if(!d)continue;
         if(!ShareCore.validStore(d)||d.member!==m)throw new Error('format');
-        added+=mergeStore(d);members.add(m)
+        added+=allOrNothing(()=>mergeStore(d));members.add(m)
       }
       info(`共有データを確認しました（${new Date().toLocaleTimeString('ja-JP')}）`+(added?`。記録${added}件を追加`:''));
       afterPull();return true
     }catch(e){
-      info(e.message==='quota'?'端末の保存容量が足りないため、共有データを読み込めません。':'共有データを読み込めませんでした。端末内のデータを使っています。');
+      info(e.message==='toobig'?'共有データが大きすぎるため、読み込みません。管理者に連絡してください。':e.message==='quota'?'端末の保存容量が足りないため、共有データを読み込めません。':'共有データを読み込めませんでした。端末内のデータを使っています。');
       return false
     }
   };
@@ -186,7 +198,11 @@ async function build(){
   const records=s.records.map(x=>ShareCore.record({...x,f:{...x.f,lname:unitName(x.f)}}));
   const units=s.units.map(ShareCore.unit);
   if(records.includes(null)||units.includes(null)){$('#shareSize').textContent='共有できない形式のデータが含まれています（記述が長すぎる可能性があります）。';return}
-  const data=await encode({app:'hph-share',format:1,member:shareMember,units,records,ai:s.ai.map(ShareCore.answer).filter(Boolean)});
+  const ai=s.ai.map(ShareCore.answer);
+  if(ai.includes(null)){$('#shareSize').textContent='共有できない形式のAIの回答が含まれています（長すぎる可能性があります）。';return}
+  const L=ShareCore.LIMITS,payload={app:'hph-share',format:1,member:shareMember,units,records,ai};
+  if(units.length>L.units||records.length>L.records||ai.length>L.ai||ShareCore.bytes(payload)>L.payloadBytes){$('#shareSize').textContent=`一度に送るには多すぎます（事業所${L.units}件、記録${L.records}件、AIの回答${L.ai}件まで）。選ぶ数を減らしてください。`;return}
+  const data=await encode(payload);
   if(mine!==seq)return;
   const title=`[共有] ${shareMember} 事業所${units.length}・記録${records.length}・AI回答${s.ai.length}`;
   const head='HPH自己評価の共有データです。下の内容は変えずに投稿してください。\n\n';

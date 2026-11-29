@@ -4,6 +4,10 @@ set -euo pipefail
 data="$RUNNER_TEMP/data"; result="$RUNNER_TEMP/result.json"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+# この処理が書いた確認コメントの1行目だけを集める（他の人のコメントは使わない）
+marks="$RUNNER_TEMP/marks.txt"
+gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" \
+  --jq '.[] | select(.user.login == "github-actions[bot]") | .body | split("\n")[0]' > "$marks"
 ok=0
 for try in 1 2 3 4 5 6 7 8; do
   git worktree remove --force "$data" 2>/dev/null || true
@@ -18,7 +22,7 @@ for try in 1 2 3 4 5 6 7 8; do
   else
     echo "dataブランチを確認できません" >&2; exit 1
   fi
-  node tools/process.mjs "$GITHUB_EVENT_PATH" "$data" "$result"
+  node tools/process.mjs "$GITHUB_EVENT_PATH" "$data" "$result" "$marks"
   if [ -z "$(git -C "$data" status --porcelain)" ]; then ok=1; break; fi
   git -C "$data" add shared
   git -C "$data" commit -qm "共有データを更新 (#$ISSUE)"
@@ -33,7 +37,7 @@ jq -r .comment "$result" > "$RUNNER_TEMP/comment.md"
 gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
 label() { gh label create "$1" --color "$2" --force >/dev/null; gh issue edit "$ISSUE" --add-label "$1"; }
 case "$status" in
-  pending) label 承認待ち FBCA04 ;;
+  pending) label 承認待ち FBCA04; gh issue edit "$ISSUE" --remove-label 承認 2>/dev/null || true ;;
   done) label 反映済み 0E8A16; gh issue edit "$ISSUE" --remove-label 承認待ち 2>/dev/null || true; gh issue close "$ISSUE" ;;
   partial|error) label 要確認 D93F0B ;;
 esac
