@@ -53,7 +53,10 @@ function allOrNothing(fn){
 }
 const canon=v=>JSON.stringify(v,(k,o)=>isObj(o)?Object.fromEntries(Object.keys(o).sort().map(n=>[n,o[n]])):o);
 // 名称は共有先で補うため、比較しない
-const sameRecord=(a,b)=>{const strip=x=>{const f={...x.f,lname:'',org:'',lid:x.f.lid||'',pid:x.f.pid||'',who:x.f.who||''};return canon([x.savedAt,f,x.r,x.n,x.c,x.cn])};return strip(a)===strip(b)};
+const hasBulk=x=>Object.keys(x.bulk||{}).length+Object.keys(x.bulkn||{}).length>0;
+const sameRecord=(a,b)=>{const strip=x=>{const f={...x.f,lname:'',org:'',lid:x.f.lid||'',pid:x.f.pid||'',who:x.f.who||''};return canon([x.savedAt,f,x.r,x.n,x.c,x.cn])};
+  // 端末の記録に「まとめて確定」の印がない場合は、古い版で読み込んだものとして扱う
+  return strip(a)===strip(b)&&(!hasBulk(a)||canon([a.bulk||{},a.bulkn||{}])===canon([b.bulk||{},b.bulkn||{}]))};
 function mergeStore(d){
   const member=d.member,own=x=>memberOf(x.f.sid)===member;
   if(d.aliases&&Object.keys(d.aliases).length)remap(d.aliases);
@@ -73,6 +76,7 @@ function mergeStore(d){
     const local=h.find(y=>y.id===x.id);
     if(local&&(theirs.has(x.id)||!sameRecord(local,x))){clash.add(x.id);inRec.delete(x.id);continue}
     clash.delete(x.id);inRec.add(x.id);
+    if(local&&!hasBulk(local)&&hasBulk(x)){if(x.bulk)local.bulk=x.bulk;if(x.bulkn)local.bulkn=x.bulkn}
     if(!ids.has(x.id)){h.push(x);ids.add(x.id);added++}
     if(x.f.unit==='個人'){const p={id:x.f.pid,sid:x.f.sid,lid:x.f.lid||'',created:x.savedAt};if(!ps.some(q=>q.id===p.id&&samePlace(q,p)))ps.push(p)}
   }
@@ -194,8 +198,8 @@ function describe(s){
   for(const u of s.units)L.push(`■事業所　${u.name}（${u.status==='active'?'利用中':'利用停止'}）`,`ID：${u.id}`,'');
   for(const x of s.records){
     L.push(`■記録　${sname(x.f)}`,`評価日：${x.f.date}`,x.f.unit==='個人'?`個人ID：${x.f.pid}`:`評価者：${x.f.who||'（未記入）'}`,`法人・事業所名：${x.f.org}`);
-    L.push('評価：'+Object.entries(x.r).map(([k,v])=>`${k}=${label(v)}${x.c[k]?'（未確認）':''}`).join('、'));
-    for(const[k,v]of Object.entries(x.n))if(v)L.push(`備考と考察 ${k}：${v}`);
+    L.push('評価：'+Object.entries(x.r).map(([k,v])=>`${k}=${label(v)}${x.c[k]?'（未確認）':x.bulk?.[k]?'（まとめて確定）':''}`).join('、'));
+    for(const[k,v]of Object.entries(x.n))if(v)L.push(`備考と考察 ${k}${x.bulkn?.[k]?'（まとめて確定）':''}：${v}`);
     L.push('')
   }
   for(const a of s.ai)L.push(`■AIの回答（${a.ai}）`,a.answer,'◇送った指示文',a.prompt,'');

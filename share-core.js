@@ -29,7 +29,10 @@ const ShareCore=(()=>{
     if(!['事業所','個人'].includes(f.unit)||!str(f.sid,12)||!SID.test(f.sid)||!str(f.org,200)||!day(f.date)||!str(f.who,200)||!lidOk(f.lid,f.sid)||!str(f.lname,80))return null;
     if(f.unit==='個人'?!(str(f.pid,30)&&PID.test(f.pid)):f.pid!=='')return null;
     if(!map(x.r,ITEM,v=>str(v,2)&&VAL.test(v))||!map(x.n,SUB,v=>str(v,10000))||!map(x.c,ITEM,v=>v===true)||!map(x.cn,SUB,v=>v===true))return null;
-    return {id:x.id,savedAt:x.savedAt,ver:VER,appVer:str(x.appVer,20)?x.appVer:'',rosterRevision:Number.isInteger(x.rosterRevision)?x.rosterRevision:0,
+    // まとめて確定した値の印。回答があり、未確認ではない欄にだけ付く
+    const bulk=x.bulk??{},bulkn=x.bulkn??{},marked=(m,key,val,un)=>map(m,key,v=>v===true)&&Object.keys(m).every(k=>val[k]&&!un[k]);
+    if(!marked(bulk,ITEM,x.r,x.c)||!marked(bulkn,SUB,x.n,x.cn))return null;
+    return {...(Object.keys(bulk).length?{bulk}:{}),...(Object.keys(bulkn).length?{bulkn}:{}),id:x.id,savedAt:x.savedAt,ver:VER,appVer:str(x.appVer,20)?x.appVer:'',rosterRevision:Number.isInteger(x.rosterRevision)?x.rosterRevision:0,
       f:pick(f,['unit','sid','pid','org','lid','lname','date','who']),r:x.r,n:x.n,c:x.c,cn:x.cn,base:str(x.base,40)?x.base:null}
   }
   function answer(a){

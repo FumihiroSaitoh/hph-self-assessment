@@ -58,9 +58,9 @@ function review(){
     const f=x.f;
     L.push(`■記録：${f.sid}（${f.unit}）評価日 ${f.date}`,`  法人・事業所名：${plain(f.org)}`,`  事業所内の名称：${plain(f.lname)}　${f.lid}`,`  評価者：${plain(f.who)}　個人ID：${plain(f.pid)}`,
       `  記録ID ${x.id}／保存 ${x.savedAt}／引き継ぎ元 ${plain(x.base)}／版 ${plain(x.appVer)}／名簿 ${x.rosterRevision}`);
-    L.push(`  点数（${marks(x.r).length}項目。*は未確認）：`+marks(x.r).map(([k,v])=>`${k}=${v}${x.c[k]?'*':''}`).join(' '));
+    L.push(`  点数（${marks(x.r).length}項目。*は未確認、+は前回と同じとしてまとめて確定）：`+marks(x.r).map(([k,v])=>`${k}=${v}${x.c[k]?'*':x.bulk?.[k]?'+':''}`).join(' '));
     const extra=Object.keys(x.c).filter(k=>!x.r[k]);if(extra.length)L.push('  点数のない未確認の印：'+extra.join(' '));
-    for(const[k,v]of marks(x.n))if(v)L.push(`  備考 ${k}${x.cn[k]?'（未確認）':''}：${plain(v)}`);
+    for(const[k,v]of marks(x.n))if(v)L.push(`  備考 ${k}${x.cn[k]?'（未確認）':x.bulkn?.[k]?'（まとめて確定）':''}：${plain(v)}`);
     const extraN=Object.keys(x.cn).filter(k=>!x.n[k]);if(extraN.length)L.push('  記述のない未確認の印：'+extraN.join(' '))
   }
   for(const a of payload.ai)L.push(`■AIの回答（${plain(a.ai)}）ID ${a.id}／記録 ${a.recordId}／保存 ${a.savedAt}／版 ${plain(a.appVer)}`,`  回答：${plain(a.answer)}`,`  送った指示文：${plain(a.prompt)}`);
