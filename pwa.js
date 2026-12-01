@@ -14,7 +14,7 @@
   let asked=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(asked){asked=false;location.reload()}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
-    const offer=w=>{$('#update').hidden=false;$('#updateBtn').onclick=()=>{asked=true;save();w.postMessage('update')}};
+    const offer=w=>{$('#update').hidden=false;$('#updateBtn').onclick=()=>{if(save()===false){$('#msg').textContent='入力中の内容を保存できないため、更新を止めました。画面の案内を確認してください。';return}asked=true;w.postMessage('update')}};
     if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
     reg.addEventListener('updatefound',()=>{const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
     navigator.serviceWorker.ready.then(()=>$('#offlineState').textContent='この端末は、オフラインでも画面を開ける状態です。');

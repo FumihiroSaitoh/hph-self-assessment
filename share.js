@@ -16,7 +16,8 @@ function remap(aliases){
   if(h.some(x=>hit(x.f.lid)))writeHist(h.map(x=>hit(x.f.lid)?{...x,f:{...x.f,lid:to(x.f.lid)}}:x));
   if(ps.some(p=>hit(p.lid)))writeKey(UKEY,ps.map(p=>hit(p.lid)?{...p,lid:to(p.lid)}:p));
   if(us.some(u=>hit(u.id)))writeKey(LKEY,us.filter(u=>!hit(u.id)));
-  if(hit(st.f.lid)){st.f.lid=to(st.f.lid);save()}
+  let used=false;for(const f of[st.f,st.owner,st.back?.f])if(f&&hit(f.lid)){f.lid=to(f.lid);used=true}
+  if(used)save();
   return true
 }
 function mergeUnits(remote){
@@ -41,30 +42,45 @@ function mergeUnits(remote){
 // 保存の途中で失敗したら、読み込む前の状態に戻す
 function allOrNothing(fn){
   const keys=[HKEY,AKEY,UKEY,LKEY,SKEY,KEY],before=keys.map(k=>localStorage.getItem(k)),draft=JSON.stringify(st);
-  try{return fn()}catch(e){
+  // 別のタブが先に下書きを書き換えていた場合は、比較元を更新しない（上書きを防ぐ）
+  const mine=localStorage.getItem(KEY)===draftSeen,see=()=>{if(mine)seeDraft()};
+  try{const out=fn();see();return out}catch(e){
     const changed=keys.map((k,i)=>[k,before[i]]).filter(([k,v])=>localStorage.getItem(k)!==v);
     changed.forEach(([k])=>localStorage.removeItem(k)); // 先に空けてから、元の内容を書き戻す
     changed.forEach(([k,v])=>{if(v!==null)try{localStorage.setItem(k,v)}catch(err){}});
-    st=JSON.parse(draft);throw e
+    st=JSON.parse(draft);see();throw e
   }
 }
+const canon=v=>JSON.stringify(v,(k,o)=>isObj(o)?Object.fromEntries(Object.keys(o).sort().map(n=>[n,o[n]])):o);
+// 名称は共有先で補うため、比較しない
+const sameRecord=(a,b)=>{const strip=x=>{const f={...x.f,lname:'',org:'',lid:x.f.lid||'',pid:x.f.pid||'',who:x.f.who||''};return canon([x.savedAt,f,x.r,x.n,x.c,x.cn])};return strip(a)===strip(b)};
 function mergeStore(d){
+  const member=d.member,own=x=>memberOf(x.f.sid)===member;
   if(d.aliases&&Object.keys(d.aliases).length)remap(d.aliases);
   mergeUnits(d.units);
   let h=readHist(),a=readAi(),ps=readPersons();if(!h||!a||!ps)throw new Error('local');
   const gone=new Set(d.removed),meta=readMeta(),ids=new Set(h.map(x=>x.id)),aids=new Set(a.map(x=>x.id));
   let added=0;
-  h=h.filter(x=>!gone.has(x.id));a=a.filter(x=>!gone.has(x.id)&&!gone.has(x.recordId));
+  // 削除の指示は、この会員の記録と、その記録のAI回答にだけ適用する
+  const mineIds=new Set(h.filter(own).map(x=>x.id)),theirs=new Set(h.filter(x=>!own(x)).map(x=>x.id));
+  h=h.filter(x=>!(gone.has(x.id)&&own(x)));
+  a=a.filter(x=>!(mineIds.has(x.recordId)&&(gone.has(x.id)||gone.has(x.recordId))));
+  const clash=new Set(meta.conflicts||[]);
   const inRec=new Set(meta.records),inAi=new Set(meta.ai);
   for(const raw of d.records){
-    const x=ShareCore.record(raw);if(!x||gone.has(x.id))continue;
-    inRec.add(x.id);
+    const x=ShareCore.record(raw);if(!x||gone.has(x.id)||!own(x))continue;
+    // 同じ番号で内容が違う記録は、端末の記録を残し、共有済みにしない
+    const local=h.find(y=>y.id===x.id);
+    if(local&&(theirs.has(x.id)||!sameRecord(local,x))){clash.add(x.id);inRec.delete(x.id);continue}
+    clash.delete(x.id);inRec.add(x.id);
     if(!ids.has(x.id)){h.push(x);ids.add(x.id);added++}
     if(x.f.unit==='個人'){const p={id:x.f.pid,sid:x.f.sid,lid:x.f.lid||'',created:x.savedAt};if(!ps.some(q=>q.id===p.id&&samePlace(q,p)))ps.push(p)}
   }
-  for(const raw of d.ai){const v=ShareCore.answer(raw);if(!v||gone.has(v.id))continue;inAi.add(v.id);if(!aids.has(v.id)){a.push(v);aids.add(v.id)}}
+  // AIの回答は、この会員の記録で、内容の食い違いがないものにだけ付ける
+  const target=new Set(h.filter(x=>own(x)&&!clash.has(x.id)).map(x=>x.id));
+  for(const raw of d.ai){const v=ShareCore.answer(raw);if(!v||gone.has(v.id)||!target.has(v.recordId))continue;inAi.add(v.id);if(!aids.has(v.id)){a.push(v);aids.add(v.id)}}
   if(!writeHist(h)||!writeKey(AKEY,a)||!writeKey(UKEY,ps))throw new Error('quota');
-  meta.records=[...inRec];meta.ai=[...inAi];writeMeta(meta);
+  meta.records=[...inRec];meta.ai=[...inAi];meta.conflicts=[...clash].filter(id=>h.some(x=>x.id===id));writeMeta(meta);
   return added
 }
 async function getJson(name){
@@ -97,7 +113,8 @@ function pull(extra){
         if(!ShareCore.validStore(d)||d.member!==m)throw new Error('format');
         added+=allOrNothing(()=>mergeStore(d));members.add(m)
       }
-      info(`共有データを確認しました（${new Date().toLocaleTimeString('ja-JP')}）`+(added?`。記録${added}件を追加`:''));
+      const kept=new Set((readHist()||[]).map(x=>x.id)),clashes=(readMeta().conflicts||[]).filter(id=>kept.has(id)).length;
+      info(`共有データを確認しました（${new Date().toLocaleTimeString('ja-JP')}）`+(added?`。記録${added}件を追加`:'')+(clashes?`。同じ番号で内容が違う記録が${clashes}件あります（端末の記録は変えていません。履歴で確認してください）`:''));
       afterPull();return true
     }catch(e){
       info(e.message==='toobig'?'共有データが大きすぎるため、読み込みません。管理者に連絡してください。':e.message==='quota'?'端末の保存容量が足りないため、共有データを読み込めません。':'共有データを読み込めませんでした。端末内のデータを使っています。');
@@ -110,7 +127,7 @@ function pull(extra){
 function afterPull(){
   const f=st.f,x=complete(f)&&canEval(f)?latest(skey(f),readHist()||[]):null;
   if(x&&(!hasInput()&&!st.base||st.pristine&&st.base!==x.id&&x.f.date>=(getRec(st.base)?.f.date||''))){
-    const keep={...f};st=fresh();st.f=keep;fillFrom(x);st.f.who=x.f.who;save();
+    const keep={...f},touched=st.touched;st=fresh();st.f=keep;if(touched)st.touched=touched;fillFrom(x);if(!touched?.who)st.f.who=x.f.who;save();
     if(!$('#main').hidden)render()
   }else if(!$('#main').hidden){syncForm();status()}
   if(!$('#hist').hidden)drawHist();
@@ -120,7 +137,8 @@ function afterPull(){
 // ---- 未共有のデータ ----
 function pending(){
   const meta=readMeta(),done=new Set(meta.records),doneA=new Set(meta.ai),h=readHist()||[];
-  return{records:h.filter(x=>!done.has(x.id)).sort(order),units:(readUnits()||[]).filter(u=>meta.units[u.id]!==sig(u)),ai:(readAi()||[]).filter(a=>!doneA.has(a.id)&&h.some(x=>x.id===a.recordId))}
+  const clash=new Set(meta.conflicts||[]);
+  return{records:h.filter(x=>!done.has(x.id)&&!clash.has(x.id)).sort(order),units:(readUnits()||[]).filter(u=>meta.units[u.id]!==sig(u)),ai:(readAi()||[]).filter(a=>!doneA.has(a.id)&&!clash.has(a.recordId)&&h.some(x=>x.id===a.recordId))}
 }
 function count(){
   const p=pending(),n=p.records.length+p.units.length+p.ai.length;
@@ -128,6 +146,7 @@ function count(){
 }
 window.Share={
   isRecordShared:id=>readMeta().records.includes(id),
+  isRecordClash:id=>(readMeta().conflicts||[]).includes(id),
   isUnitShared:id=>readMeta().units[id]!==undefined,
   count,pull,open
 };
