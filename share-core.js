@@ -5,7 +5,7 @@ const ShareCore=(()=>{
   const VER='HPH2020-SAT-1.1-ja';
   const MEMBER=/^\d{4}-\d{4}$/,SID=/^\d{4}-\d{4}-\d{2}$/,LID=/^\d{4}-\d{4}-00-L-[A-HJ-NP-Z2-9]{10}$/,PID=/^P(-[A-HJ-NP-Z2-9]{5}){4}$/;
   const RID=/^[a-z0-9]{1,16}-[a-z0-9]{1,16}$/,ITEM=/^[1-5]\.\d{1,2}\.\d{1,2}$/,SUB=/^[1-5]\.\d{1,2}$/,VAL=/^([1-9]|10|NA)$/,DAY=/^\d{4}-\d{2}-\d{2}$/;
-  const str=(v,max)=>typeof v==='string'&&v.length<=max;
+  const str=(v,max)=>typeof v==='string'&&v.length<=max&&!/[\u{E0000}-\u{E007F}\u202A-\u202E\u2066-\u2069]/u.test(v);
   // 実在する日付だけを受け付ける（9999-99-99 や 2月30日などは不可）
   const day=v=>str(v,10)&&DAY.test(v)&&v>='2000-01-01'&&!Number.isNaN(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
   const stamp=v=>str(v,30)&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/.test(v)&&day(v.slice(0,10))&&!Number.isNaN(Date.parse(v));

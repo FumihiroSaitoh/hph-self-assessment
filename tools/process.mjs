@@ -49,7 +49,7 @@ if([...payload.units,...payload.records,...payload.ai].includes(null))finish('er
 const members=Object.entries(config.members||{}).find(([u])=>lower(u)===lower(author))?.[1]||[];
 const allowed=event.action==='labeled'||isAdmin(author)||members.includes(payload.member);
 // 承認する人が内容をすべて読めるように書き出す（記号は書式や通知にならない形にする）
-const plain=v=>String(v??'').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,' ').replace(/[`@<>]/g,' ').replace(/\n/g,'\n    ｜');
+const plain=v=>String(v??'').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,' ').replace(/[\p{Cf}\p{Co}]/gu,c=>'⟦U+'+c.codePointAt(0).toString(16).toUpperCase()+'⟧').replace(/[`@<>]/g,' ').replace(/\n/g,'\n    ｜');
 const marks=values=>Object.entries(values);
 function review(){
   const L=[`件数：事業所 ${payload.units.length}、記録 ${payload.records.length}、AIの回答 ${payload.ai.length}`];
