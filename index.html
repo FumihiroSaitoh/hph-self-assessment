@@ -255,7 +255,7 @@ const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.ap
 const isObj=Roster.isObj;
 // 評価の版：質問文と10段階は同じで、各項目の下に出す「評価の指標」の文面だけが変わる
 const INDKEYS=['std','hosp','care'];
-const indShort=k=>k==='hosp'?INDICATORS[k].short:k==='care'?INDICATORS[k].short:'標準（PDF）';
+const indShort=k=>k==='hosp'?INDICATORS[k].short:k==='care'?INDICATORS[k].short:'標準（HPH国際共通版）';
 const indOf=x=>INDKEYS.includes(x?.ind)?x.ind:'std';
 const fresh=()=>({ind:'std',f:{},r:{},n:{},c:{},cn:{},bulk:{},bulkn:{},base:null,saved:null,savedId:null,pristine:false});
 let st=fresh(),canStore=true,roster=null;
@@ -653,7 +653,7 @@ function rangeButtons(ci){
   const b=el('button',{type:'button',textContent:`基準${ci+1}をリセット`,onclick:()=>resetRange(ci)});
   return el('details',{className:'small hbar'},el('summary',{textContent:`その他（基準${ci+1}の入れ直し・リセット）`}),el('div',{className:'act'},a,b))
 }
-// 評価の指標（版ごとの文面）。標準（PDF）には出さない
+// 評価の指標（版ごとの文面）。標準（HPH国際共通版）には出さない
 function indBlock(id){
   const k=indOf(st),lines=k==='std'?null:INDICATORS[k]?.items[id];
   if(!lines)return document.createDocumentFragment();
