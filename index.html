@@ -39,6 +39,7 @@ html:has(body.barOn){scroll-padding-bottom:var(--barh,80px)}.printOnly{display:n
 .pv{display:none}
 .scale button.carried[aria-pressed=true],.na.carried[aria-pressed=true]{background:var(--soft);color:var(--fg);border:3px dashed var(--ac)}
 .prev{font-size:.85rem;margin-top:6px}.prev .warn{display:inline-block;white-space:normal;overflow-wrap:anywhere}.warn{font-weight:700;color:var(--wfg)}p.warn:not(:empty),div.warn:not(:empty),span.warn:not(:empty){background:var(--wbg);padding:2px 6px;border-radius:4px}
+.indic{margin:4px 0 6px;padding:6px 10px;border-left:3px solid var(--line,#999);font-size:.88rem;color:var(--sub)}.indic .indh{font-weight:600;font-size:.8rem}.noind .indic{display:none}
 .item{display:grid;grid-template-columns:minmax(0,1fr);row-gap:0}.item>.m{margin:4px 0}
 .answer{display:flex;flex-wrap:wrap;gap:6px}.answer>.scale{flex:1 1 100%}
 .side{display:flex;flex:1 1 100%;justify-content:flex-end;gap:10px}.side .na{margin:0;min-width:7em}
@@ -103,6 +104,9 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div class="act"><button id="usePid" type="button">この所属で使う</button><button id="copyPid" type="button">選択中のIDをコピー</button><button id="delPid" type="button">選択中のIDを登録から外す</button></div></details>
 <p class="small">個人IDは仮名です。氏名との対応表が必要な場合は、このツールの外で管理してください。</p>
 </div>
+<div id="indRow"><label class="f">評価の版（各項目の下に出す「評価の指標」が変わります）<select id="ind"></select></label>
+<p id="indNote" class="small" role="status"></p>
+<label class="chk small"><input type="checkbox" id="indShow" checked>各項目に評価の指標を表示する（この端末の設定）</label></div>
 <label class="f">評価日<input id="date" type="date"></label>
 <label class="f" id="whoRow">評価者（氏名は書かず、役職・部署・委員会名など）<input id="who" maxlength="200"></label>
 </div>
@@ -240,6 +244,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div id="bar" class="hbar" hidden><div id="toast" role="status" hidden></div><div id="barIn"><div id="barText"><div id="barWho"></div><div id="prog"></div><div id="barMsg" role="status"></div></div><button id="barSave" type="button" hidden>保存へ</button><button id="next" type="button" class="primary">次へ ↓</button></div></div>
 <dialog id="dlg"><div id="dlgText" style="white-space:pre-wrap" tabindex="0"></div><div class="act dlgAct" style="justify-content:flex-end"><button id="dlgNo" type="button">キャンセル</button><button id="dlgAlt" type="button" hidden></button><button id="dlgOk" type="button"></button></div></dialog>
 <script src="roster.js"></script>
+<script src="indicators.js"></script>
 <script src="share-core.js"></script>
 <script>
 const DATA=[{"id": "1", "title": "HPHへの組織的コミットメントを示す", "purpose": "組織は、患者、職員、サービス対象集団の健康上の成果（health gains）を最大化し、持続可能な社会を支えるために、ガバナンスのあり方、方針、組織構造、業務プロセス、組織文化をその目的に沿うよう方向づけることに組織として取り組む。", "subs": [{"id": "1.1", "title": "リーダーシップ", "items": [{"id": "1.1.1", "s": "当組織は、組織全体の戦略の一部としてHPHのビジョンを実践している。", "m": "測定可能な要素： 組織の戦略文書に、HPHのビジョンとの関連が明示されている。", "hi": "充分に実施されている"}, {"id": "1.1.2", "s": "当組織のリーダーシップチームの行動は、HPHのビジョンの目標を反映している。", "m": "測定可能な要素：年度の事業計画・行動計画に、HPHのビジョンの目標が反映されている。", "hi": "充分に実施されている"}, {"id": "1.1.3", "s": "当組織は、健康を重視する方向性（health orientation）と継続的な改善を大切にする組織文化を育んでいる。", "m": "測定可能な要素：組織のビジョン、ミッション、価値観を示す文書に、健康を重視する方向性（health orientation）と改善へのコミットメントが示されている。", "hi": "充分に実施されている"}, {"id": "1.1.4", "s": "当組織は、HPHのビジョンを実施する責任者と、各サブ領域の担当責任者を任命し、理事会等に年次進捗報告を行っている。", "m": "測定可能な要素：責任者・担当責任者が任命され、職務記述書に年次進捗報告の作成とHPHの具体的活動が含まれている。", "hi": "充分に実施されている"}, {"id": "1.1.5", "s": "当組織の意思決定機関は、HPHのビジョンの実施状況をレビューしている。", "m": "測定可能な要素：HPHの責任者・担当責任者が任命され、年次進捗報告と具体的なHPH活動が職務として明記されている。", "hi": "充分に実施されている"}, {"id": "1.1.6", "s": "当組織の新入職員研修には、HPHのビジョンが含まれている。", "m": "測定可能な要素：直近3回の理事会等の議題・議事録に、HPHのビジョンの実施状況のレビューが記録されている。", "hi": "充分に実施されている"}, {"id": "1.1.7", "s": "当組織の人事評価および継続的能力開発の仕組みは、HPHのビジョンを取り上げている。", "m": "測定可能な要素：新入職員向け資料（ウェルカムパッケージ、説明資料、研修ガイド等）にHPHが含まれている。", "hi": "充分に実施されている"}]}, {"id": "1.2", "title": "方針", "items": [{"id": "1.2.1", "s": "当組織が掲げる目的とミッションは、HPHのビジョンと整合している。", "m": "測定可能な要素：ミッションと目的を示す文書が、病院／ヘルスサービスを、健康上の成果（health gains）を最大化する方向へ転換することを支持している（例：HPHロゴの掲示、組織ホームページからHPHウェブサイトへのリンク）。", "hi": "充分に実施されている"}, {"id": "1.2.2", "s": "当組織の目的とミッションは、すべてのステークホルダーに明確に伝えられている。", "m": "測定可能な要素：目的とミッションが明確に文書化され、組織ウェブサイト、ポスター、リーフレット等で広く閲覧できる。", "hi": "充分に実施されている"}, {"id": "1.2.3", "s": "当組織は、HPHのビジョンを実施するために必要な資源、場所、設備などの基盤を確保している。", "m": "測定可能な要素：HPH活動の実施に予算が確保され、現場観察でも必要な資源、人員、場所、設備が確認できる。", "hi": "充分に実施されている"}]}, {"id": "1.3", "title": "モニタリング、実施、評価", "items": [{"id": "1.3.1", "s": "当組織は、サービスの計画・評価の基礎として、対象集団の健康ニーズと健康の決定要因を系統的に把握している。", "m": "測定可能な要素：対象集団の健康要因に関する組織的な報告・分析があり、それを計画・評価に活用した例を示せる。", "hi": "充分に実施されている"}, {"id": "1.3.2", "s": "当組織の情報システムには、HPHのビジョンの実施状況を評価するために必要な指標が組み込まれている。", "m": "測定可能な要素：情報システムでHPH指標に関するデータを収集でき、算出可能な指標の一覧がある。", "hi": "充分に実施されている"}, {"id": "1.3.3", "s": "健康アウトカム改善のための手順や介入は、定期的に評価されている。", "m": "測定可能な要素：最近の健康アウトカム報告から、定期的な評価が行われていることを確認できる。", "hi": "充分に実施されている"}]}]}, {"id": "2", "title": "サービスへのアクセスを保障する", "purpose": "組織は、施設・サービスの利用可能性、アクセスのしやすさ、受け入れられやすさを保障するための対策を実施する。", "subs": [{"id": "2.1", "title": "利用する権利とサービスの利用可能性", "items": [{"id": "2.1.1", "s": "当組織は、資格要件を満たさないことや、保険・経済的資源の不足によって人権が損なわれるおそれのある人を評価し、支援する手順を整備している。", "m": "測定可能な要素：評価・支援の手順を示すことができ、関係職員がその活用について研修を受けている。", "hi": "充分に実施されている"}, {"id": "2.1.2", "s": "当組織は、すべての患者に患者の権利と当組織のヘルスプロモーション方針を知らせている。", "m": "測定可能な要素：患者の権利に関する文書が容易に入手でき、地域で主要な言語と複数の媒体で提供されている。", "hi": "充分に実施されている"}]}, {"id": "2.2", "title": "情報とアクセス", "items": [{"id": "2.2.1", "s": "当組織の連絡先、所在地、来院方法は、インターネット検索で容易に見つけられる。", "m": "測定可能な要素：ウェブサイトに連絡先、所在地、来院方法が掲載されている。", "hi": "充分に実施されている"}, {"id": "2.2.2", "s": "当組織のウェブサイトは、デジタル／健康に関するリテラシーが低い人にも使いやすく、地域住民の構成に応じて複数言語で利用できる。", "m": "測定可能な要素：ウェブサイトが地域の主要言語で提供され、わかりやすい言葉（plain language）で書かれている。", "hi": "充分に実施されている"}, {"id": "2.2.3", "s": "当組織は、患者集団のヘルスリテラシー、言語、認知能力を考慮して、文書資料や院内案内表示を作成している。", "m": "測定可能な要素：文書資料と案内表示の評価により、患者集団のヘルスリテラシー、言語、認知能力に対応していることが確認できる。", "hi": "充分に実施されている"}, {"id": "2.2.4", "s": "当組織は、社会的に周縁化された、または不利な立場にある集団にアウトリーチによる情報提供を行っている。", "m": "測定可能な要素：年齢、性別、民族、教育水準などにより周縁化・不利益を受ける特定集団を対象としたアウトリーチ情報提供の実績を示せる。", "hi": "充分に実施されている"}, {"id": "2.2.5", "s": "障害や機能上の制約の有無にかかわらず、患者・来訪者が当組織に容易にアクセスし、院内を移動できる。", "m": "測定可能な要素：ヘルスリテラシーに配慮した環境評価が実施され、患者・来訪者のアクセスと院内移動に適した環境であることが示されている。", "hi": "充分に実施されている"}]}, {"id": "2.3", "title": "社会・文化的な受け入れやすさ", "items": [{"id": "2.3.1", "s": "当組織は、地域のさまざまな集団の価値観、ニーズ、選好を理解し、尊重している。", "m": "測定可能な要素：地域の主要言語による情報提供、必要に応じた文化仲介者の活用、職員への文化的配慮の研修、文化・宗教に配慮した食事や宗教的支援等を示せる。", "hi": "充分に実施されている"}, {"id": "2.3.2", "s": "当組織は、すべての患者の権利が尊重されるよう、必要な特別措置を講じている。", "m": "測定可能な要素：患者の意見や経験を取り入れた体系的な評価を行い、その結果を、患者の権利を保障するための組織方針や職員研修の改善に活用している。", "hi": "充分に実施されている"}, {"id": "2.3.3", "s": "当組織は、脆弱な立場にある人々の特別なニーズに手順を適応させるよう最大限努めている。", "m": "測定可能な要素：高齢者、子ども・思春期の人など、脆弱な患者のニーズを把握する系統的評価を行い、その結果を対応に反映している。", "hi": "充分に実施されている"}, {"id": "2.3.4", "s": "当組織の案内・ナビゲーションシステムは患者によって試行評価され、その結果に基づいて改善されている。デジタルサービスや新しいメディアも、提供前に対象集団・患者の代表者による事前評価を受けている。", "m": "測定可能な要素：多様な参加者による案内・ナビゲーションシステムの試行評価報告がある。", "hi": "充分に実施されている"}]}]}, {"id": "3", "title": "人を中心とした医療と利用者参加を強化する", "purpose": "組織は、可能な限り最善の患者中心の医療と健康アウトカムを目指し、サービス利用者・地域住民が組織活動に参加し貢献できるようにする。", "subs": [{"id": "3.1", "title": "ケアニーズへの応答性", "items": [{"id": "3.1.1", "s": "当組織は、患者の健康ニーズを評価する手順を、患者、家族、介護者と協働して作成している。", "m": "測定可能な要素：患者、家族、介護者と協働して健康ニーズ評価の手順を作成する仕組みを説明できる。", "hi": "充分に実施されている"}, {"id": "3.1.2", "s": "当組織は、喫煙、飲酒、食事・栄養、身体活動不足などの行動上のリスク因子について、介入の必要性を評価・記録する標準化された方法を持っている。", "m": "測定可能な要素：データ収集様式・患者記録に、HPH Data Model＊を用いて行動上のリスク因子を収集できる項目が含まれている。＊訳注：HPH Data Modelの説明 P50参照", "hi": "充分に実施されている"}, {"id": "3.1.3", "s": "当組織は、喫煙、飲酒、食事・栄養、身体活動不足などの行動上のリスク因子について、介入の必要性を評価・記録する標準化された方法を持っている。", "m": "測定可能な要素：データ収集様式・患者記録に、HPH Data Modelを用いて行動上のリスク因子を収集できる項目が含まれている。", "hi": "充分に実施されている"}, {"id": "3.1.4", "s": "当組織は、子ども、保護者・家族・介護者、仲間、関係するケア提供者が積極的に参加して、子どもの健康ニーズを評価している。", "m": "測定可能な要素：子どもの権利条約（UNICEF）および「病院の子どもの権利憲章」が利用可能で、その規定が実施されている。", "hi": "充分に実施されている"}, {"id": "3.1.5", "s": "当組織は、脆弱な患者を特定し、ニーズを把握して医療サービスにおける不公正・格差を縮小するための手順を整備している。", "m": "測定可能な要素：脆弱な患者を特定する手順があり、格差を縮小するための仕組みの分析に活用されている。", "hi": "充分に実施されている"}]}, {"id": "3.2", "title": "ニーズに応答するケア実践", "items": [{"id": "3.2.1", "s": "組織は、患者と家族が安全だと感じ、尊厳とアイデンティティが尊重される環境をつくっている。", "m": "測定可能な要素：患者・家族からの意見やケア経験に関する調査データ（患者安全、尊厳、患者の権利等）を、ケア環境の改善に活用している。", "hi": "充分に実施されている"}, {"id": "3.2.2", "s": "当組織では、患者との面談・診察をプライバシーが保たれる部屋・空間で行い、十分なコミュニケーションができる時間を確保している。", "m": "測定可能な要素：患者や家族からの意見やアンケートなどを通じて、医療・ケアを受けた際の体験について評価し、その結果をケア環境の改善に活用している（特に、プライバシーの確保や診察・面談に十分な時間がとられているかを評価する）。", "hi": "充分に実施されている"}, {"id": "3.2.3", "s": "当組織では、患者のプライバシーが常に尊重され、長期入院患者にはくつろげる場所を利用する権利がある。必要に応じて、パートナーや近親者が滞在できるようにしている。", "m": "測定可能な要素：患者や家族が医療・ケアを受けた際の体験について、意見やアンケートデータを収集し、その結果をケア環境の改善に活用している（評価項目：施設・療養環境の質、患者や家族が利用できる共用スペース）。", "hi": "充分に実施されている"}, {"id": "3.2.4", "s": "当組織は、患者や家族が医療・ケアをともにつくるパートナーとして、ケアの全過程を通じて共同意思決定に主体的に参加できるよう支援している。", "m": "測定可能な要素：共同意思決定支援ツールの例と、それを組織的に実装する手順・プロトコルがある。", "hi": "充分に実施されている"}, {"id": "3.2.5", "s": "当組織は、すべての患者に、個別化され、文化・年齢に適した予防、ヘルスプロモーション、治療、リハビリテーション、緩和ケアを受ける権利を保障している。", "m": "測定可能な要素：これらの要件が組織の患者権利憲章等に盛り込まれている。", "hi": "充分に実施されている"}, {"id": "3.2.6", "s": "当組織は、高齢者のリスクを早期に把握するためのスクリーニング指針を整備し、必要に応じて、各診療部門の診療ガイドラインやクリニカルパスに、ヘルスプロモーション、リハビリテーション、リスク管理を組み込んでいる。", "m": "測定可能な要素：ヘルスプロモーション、リハビリテーション、リスク管理を含む高齢者ハイリスク・スクリーニング指針が使用されている。", "hi": "充分に実施されている"}, {"id": "3.2.7", "s": "当組織は、該当する場合、WHO/UNICEFの「赤ちゃんにやさしい病院」イニシアブの勧告を実施している。", "m": "測定可能な要素：WHO/UNICEF「赤ちゃんにやさしい病院」または関連する認証を取得している。", "hi": "充分に実施されている"}, {"id": "3.2.8", "s": "当組織は、Global Network for Tobacco Free Healthcare Services（GNTH）の基準を実施している。", "m": "測定可能な要素：たばこのないヘルスケアサービスとしての認証を取得している。", "hi": "充分に実施されている"}]}, {"id": "3.3", "title": "患者と医療提供者のコミュニケーション", "items": [{"id": "3.3.1", "s": "当組織は、患者・家族が自らのケアに主体的に関わることを支える主要な方法として、患者中心のコミュニケーションと共同意思決定を実践している。", "m": "測定可能な要素：患者からの苦情や、患者・家族が医療・ケアを受けた際の体験についてのアンケートデータを、ケア環境の改善に活用していることを組織として示すことができる（評価項目：患者と医療者とのコミュニケーション、意思決定への参加、患者が自らの健康や医療に主体的に関わること）。", "hi": "充分に実施されている"}, {"id": "3.3.2", "s": "当組織は、コミュニケーションと患者中心性を高める技法について職員研修を行っている。文書・口頭の双方で、わかりやすい言葉やteach-back法などを用いる。", "m": "測定可能な要素：職員研修プログラムがあり、カリキュラムにコミュニケーション能力と患者中心性を高める内容が含まれている。", "hi": "充分に実施されている"}, {"id": "3.3.3", "s": "当組織は、職員に敬意をもったコミュニケーションを求めるとともに、患者が質問することを大切にし、その方法を支援している。", "m": "測定可能な要素：患者・家族のケア経験に関する意見・調査データ（職員とのコミュニケーション、患者が質問できること等）を改善に活用している。", "hi": "充分に実施されている"}, {"id": "3.3.4", "s": "当組織は、必要に応じて患者―医療者間のコミュニケーションを支援する通訳を利用できるようにしている。", "m": "測定可能な要素：聴覚障害者への支援を含む言語通訳サービス、文化的仲介サービスに関する記録がある。", "hi": "充分に実施されている"}, {"id": "3.3.5", "s": "当組織では、すべての患者が自由に質問できる。", "m": "測定可能な要素：「Ask Me Three」など、患者が質問することを促す手順・仕組みがある。", "hi": "充分に実施されている"}]}, {"id": "3.4", "title": "患者の行動変容とエンパワメントの支援", "items": [{"id": "3.4.1", "s": "当組織は、患者の現在の状態、治療、ケア、健康に影響する要因について、明確で理解しやすく適切な情報を提供している。", "m": "測定可能な要素：患者向け情報や退院時文書の例を示すことができ、基準に照らして必要な情報が十分含まれているか評価されている。", "hi": "充分に実施されている"}, {"id": "3.4.2", "s": "個別の患者ニーズ評価に基づき、当組織は喫煙、飲酒、食事・栄養、身体活動不足など主要なリスク因子について、短時間または集中的なカウンセリングを提供している。", "m": "測定可能な要素：ニーズ評価の手順と、短時間／集中的カウンセリングを利用できる体制を示せる。", "hi": "充分に実施されている"}, {"id": "3.4.3", "s": "当組織は、患者が自分の診療記録にアクセスできるようにしている（適切な場合は電子的アクセスを含む）。", "m": "測定可能な要素：診療記録へのアクセス権が患者権利憲章等に示され、事例で確認できる。", "hi": "充分に実施されている"}, {"id": "3.4.4", "s": "当組織は、必要に応じて患者向け意思決定支援ツールを容易に利用できるようにし、その活用を支援している。", "m": "測定可能な要素：共同意思決定支援ツールの例と、それを組織的に位置づける手順・プロトコルがある。", "hi": "充分に実施されている"}, {"id": "3.4.5", "s": "当組織は、退院準備や長期フォローアップに向けて、患者が自分の状態を管理できるよう自己管理支援の介入を実施している。", "m": "測定可能な要素：患者・家族のケア経験に関する意見・調査データ（自己効力感、自己管理、ケア移行等）を改善に活用している。", "hi": "充分に実施されている"}]}, {"id": "3.5", "title": "患者、家族、介護者、地域の参加", "items": [{"id": "3.5.1", "s": "当組織は、サービスの計画、提供、評価への利用者参加を支援している。", "m": "測定可能な要素：会議議事録から、サービスの計画・提供・評価に患者が参加していることを確認できる。", "hi": "充分に実施されている"}, {"id": "3.5.2", "s": "当組織は、参加プロセスから排除されるリスクのある利用者を特定し、排除や差別を受けるおそれのある人々の参加を促進している。", "m": "測定可能な要素：組織運営に関わる役割に参加する患者は、多様な社会経済的背景をもつ人々から選ばれている。", "hi": "充分に実施されている"}, {"id": "3.5.3", "s": "当組織では、患者に関係するすべての文書・サービスを、患者アドボケイトや患者団体の代表者とともに作成・評価している。", "m": "測定可能な要素：患者アドボケイトまたは患者支援団体が組織活動にどのように参加しているか説明できる。", "hi": "充分に実施されている"}, {"id": "3.5.4", "s": "当組織は、学生、地域の高齢者、患者、家族を含むボランティアが組織活動に参加・貢献することを奨励している。", "m": "測定可能な要素：ボランティア、学生、地域の高齢者、患者、家族の参加を促す募集・広報の例を示せる。", "hi": "充分に実施されている"}]}, {"id": "3.6", "title": "他のケア提供者との連携", "items": [{"id": "3.6.1", "s": "当組織は、健康上の利益を最大化するために他のケア提供者と連携している。", "m": "測定可能な要素：他のケア提供者と連携して包括的な患者ケアを提供している例を示せる。", "hi": "充分に実施されている"}, {"id": "3.6.2", "s": "当組織は、他組織と患者に関する必要な情報を交換するための承認された手順を持っている。", "m": "測定可能な要素：必要に応じてIT連携も含め、患者に関する必要な情報を交換する手順が整備されている。", "hi": "充分に実施されている"}, {"id": "3.6.3", "s": "紹介先の組織には、患者の状態、健康ニーズ、紹介元で実施した介入の要約が、適切な時期に文書で提供される。", "m": "測定可能な要素：患者の状態、健康ニーズ、必要な介入の要約が適時に送付され、日時の記録で確認できる。", "hi": "充分に実施されている"}]}]}, {"id": "4", "title": "健康的な職場と健康を支える環境をつくる", "purpose": "組織は、患者、家族、職員、支援スタッフ、ボランティアすべての健康を向上させるため、ヘルスプロモーションに取り組む職場を整備し、組織全体を健康を支える場（setting）とすることを目指す。", "subs": [{"id": "4.1", "title": "職員の健康ニーズ、参加、ヘルスプロモーション", "items": [{"id": "4.1.1", "s": "当組織は、職員の健康ニーズを定期的に評価し、喫煙、飲酒、食事・栄養、身体活動不足、心理社会的ストレスに関するヘルスプロモーションを提供している。", "m": "測定可能な要素：職員の健康に関するアセスメントと評価を定期的に実施している。また、職員向けのヘルスプロモーション活動・サービスと、その利用状況を示すことができる。", "hi": "充分に実施されている"}, {"id": "4.1.2", "s": "特に負担の大きい時期には、必要な支援を早期に把握できるよう、職員の健康ニーズ評価を状況に応じて変更している。", "m": "測定可能な要素：職員の健康評価に基づき、すべての職員のニーズと適切な支援サービスを迅速に把握する簡便な手順がある。", "hi": "充分に実施されている"}, {"id": "4.1.3", "s": "当組織は、健康課題に対する職員の認識を高め、それを維持している。", "m": "測定可能な要素：職員の健康ニーズについて、定期的な面接や調査を実施している。", "hi": "充分に実施されている"}, {"id": "4.1.4", "s": "当組織は、診療・ケアの業務プロセスや職場環境に影響する意思決定に職員が参加できるようにしている。", "m": "測定可能な要素：重要な組織変更について共同で意思決定するため、職員参加型の会議を実施し、議事録で確認できる。", "hi": "充分に実施している"}, {"id": "4.1.5", "s": "当組織は、適切な場合、多職種チームによる業務実践を推進している。", "m": "測定可能な要素：会議報告等から、多職種チームの参加を確認できる。", "hi": "充分に実施されている"}, {"id": "4.1.6", "s": "当組織は、心理社会的な職場環境にも配慮した、ヘルスプロモーションに取り組む職場をつくっている。", "m": "測定可能な要素：職場のヘルスプロモーションを計画・実施する際には、職員の健康に影響する要因（労働条件、職場での社会的支援など）、早期に現れる指標（仕事への意欲・関与、健康行動など）、その後に現れる結果指標（頻繁な配置転換、病気休業など）を考慮している。", "hi": "充分に実施されている"}]}, {"id": "4.2", "title": "健康を支える環境", "items": [{"id": "4.2.1", "s": "当組織は、患者、家族、職員が安全だと感じ、尊厳とアイデンティティが尊重される環境をつくっている。", "m": "測定可能な要素：アンケートや面接の結果から、患者や家族が尊重される環境であることが確認できる。また、患者や家族からの意見やアンケート結果を、改善すべき点の把握に活用している。", "hi": "充分に実施されている"}, {"id": "4.2.2", "s": "当組織は、実施可能性や費用面を考慮しつつ、可能な範囲で、施設の物理的環境にユニバーサルデザインの基本原則を取り入れている。", "m": "測定可能な要素：組織内の物理的環境の各所でユニバーサルデザインの具体例を確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.3", "s": "当組織は、待合スペースを含め、清潔で快適な環境を保っている。", "m": "測定可能な要素：現場観察と調査から、清潔で快適な環境であることを確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.4", "s": "当組織は、十分な照明、滑りにくい床、安定した家具、障害物のない明確な通路を備えている。", "m": "測定可能な要素：現場観察および職場の監査・リスク評価から、十分な照明、滑りにくい床、安定した家具、明確な通路が確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.5", "s": "当組織は、患者、職員、来訪者が、くつろいだり、体を動かしたり、人と交流したりできる場所や機会を提供している。", "m": "測定可能な要素：現場での確認により、患者、職員、来訪者が、くつろいだり、体を動かしたり、人と交流したりするための場所や機会が設けられていることを確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.6", "s": "当組織は、健康に配慮した食事や食品を提供し、施設内およびその周辺では健康に好ましくない食品や飲料を提供・販売しないようにしている。", "m": "測定可能な要素：現場での確認により、健康的な食生活に関する国の指針に沿った多様な食事・食品の選択肢が提供されていることを確認できる（認証制度がある場合は、その認証を含む）。また、健康に好ましくない食品や飲料の提供・販売を禁止する方針について組織全体で正式に合意しており、その実施状況を現場で確認できる。", "hi": "充分に実施されている"}, {"id": "4.2.7", "s": "当組織は、医療・ケアを提供する環境を禁煙・禁酒とし、不必要な騒音をできる限り減らしている。", "m": "測定可能な要素：当組織は、たばこのない医療機関としてGNTHの認証を受けており、酒類およびたばこ製品の販売を禁止している。また、たばこおよびアルコールを禁止する方針について組織全体で正式に合意しており、その実施状況を現場で確認できる。さらに、騒音に関する調査およびリスク評価を実施している。", "hi": "充分に実施されている"}]}]}, {"id": "5", "title": "より広い社会におけるヘルスプロモーション", "purpose": "組織は、地域社会およびサービス対象集団の健康を推進する責任を担う。", "subs": [{"id": "5.1", "title": "対象集団の健康ニーズ", "items": [{"id": "5.1.1", "s": "当組織は、医療へのアクセスと公正性を改善するためのデータの一つとして、診療圏における医療・サービスの利用状況に関するデータを収集している。", "m": "測定可能な要素：診療圏における医療・サービスの利用状況やその傾向に関する報告には、関連する公衆衛生指標（例えば、プライマリ・ケアによって回避可能な入院や、地域の主要な疾病・健康課題に当組織のサービスが適切に対応しているかを示す指標）が含まれている。", "hi": "充分に実施されている"}, {"id": "5.1.2", "s": "当組織は、公衆衛生機関と連携し、診療圏の健康状態、保健医療ニーズ、健康の決定要因に関する情報を収集している。", "m": "測定可能な要素：診療圏の健康に関する情報を収集するために、地域の公衆衛生機関と連携していることが文書で確認できる。", "hi": "充分に実施されている"}, {"id": "5.1.3", "s": "当組織は、診療圏における疾病予防とヘルスプロモーションのニーズに関する情報を収集するため、公衆衛生機関と連携している。", "m": "測定可能な要素：診療圏における疾病に関する情報を収集するため、地域の公衆衛生機関と連携していることが文書で確認できる。", "hi": "充分に実施されている"}, {"id": "5.1.4", "s": "当組織は、健康ニーズの評価に基づき、診療圏の住民の健康を改善するために必要な取り組みと連携先を明らかにしている。", "m": "測定可能な要素：連携組織とともに実施したニーズ評価の結果が、行動計画に反映されている。", "hi": "充分に実施されている"}]}, {"id": "5.2", "title": "地域の健康課題への取り組み", "items": [{"id": "5.2.1", "s": "当組織は、一次予防を目的として、特定の年齢層を対象とした健康に関する対話など、アウトリーチによる取り組みを実施している。", "m": "測定可能な要素：アウトリーチによる取り組みの実施状況を、当組織のウェブサイトやその他の媒体で確認できる。", "hi": "充分に実施されている"}, {"id": "5.2.2", "s": "当組織は、健康の決定要因やサービス利用に関する知識・情報を共有するため、地域の組織と連携するとともに、連携した取り組みを自ら提案し、積極的に参加している。", "m": "測定可能な要素：連携の手順や、連携して実施した活動を確認できる。", "hi": "充分に実施されている"}, {"id": "5.2.3", "s": "当組織は、地域の不利な立場にある人々に対して、訪問や地域のケア拠点を通じた支援など、革新的なサービスを提供する責任を担っている。", "m": "測定可能な要素：地域の不利な立場にある人々を対象としたサービスを提供していることが文書で確認できる。", "hi": "充分に実施されている"}]}, {"id": "5.3", "title": "環境と健康", "items": [{"id": "5.3.1", "s": "当組織は、安全性に配慮した化学物質や資材の使用、安全な業務プロセスを推進することにより、患者、職員、地域社会の人々の健康と環境の改善に取り組んでいる。", "m": "測定可能な要素：安全な化学物質、資材、業務プロセスが明確に定められており、それらの使用・実施状況を監査によって確認している。", "hi": "充分に実施されている"}, {"id": "5.3.2", "s": "当組織は、医療活動から生じる廃棄物の量と有害性を低減し、環境への影響をできる限り抑えた廃棄物の管理・処理方法を採用している 。", "m": "測定可能な要素：廃棄物の量・有害性を測定し、環境に配慮した管理・処分方法を用いるための手順が文書化されている。", "hi": "充分に実施されている"}, {"id": "5.3.3", "s": "測定可能な要素：廃棄物の量・有害性を測定し、環境に配慮した管理・処分方法を用いるための手順が文書化されている。", "m": "測定可能な要素：エネルギー消費源を評価し、その結果を化石燃料由来エネルギーの削減に活用している。", "hi": "充分に実施されている"}, {"id": "5.3.4", "s": "当組織は、病院／ヘルスサービスの水使用量と排水による汚染を減らすため、節水、再利用、処理の対策を実施している。", "m": "測定可能な要素：水使用量を評価する手順が文書化され、その結果に基づいて節水対策を実施できる。", "hi": "充分に実施されている"}, {"id": "5.3.5", "s": "当組織は、病院・ヘルスサービスによる気候への負荷と地域の環境汚染を低減するため、交通・移動およびサービス提供に関する方針や取り組みを策定している。", "m": "測定可能な要素：サービス提供戦略に、公共交通機関や低排出の交通手段が含まれている。", "hi": "充分に実施されている"}, {"id": "5.3.6", "s": "当組織は、健康的な食生活を促進するとともに、地域で生産され、持続可能な方法で調達された食品を利用することにより、病院・ヘルスサービスの環境負荷を低減している。", "m": "測定可能な要素：食品の調達、食品廃棄物、地域で生産された食品や持続可能な方法で調達された食品に関する記録を、環境負荷を低減するための計画策定に活用している。", "hi": "充分に実施されている"}, {"id": "5.3.7", "s": "当組織は、施設の設計、建設、改修に、環境に配慮した建築（グリーンビルディング）の原則と実践を取り入れている。", "m": "測定可能な要素：当組織は、環境に配慮した病院（グリーンホスピタル）としての認証、またはその他の関連する認証（Global Green and Healthy Hospitals、Green Hospitalsなど）を取得している。", "hi": "充分に実施されている"}]}, {"id": "5.4", "title": "情報・研究・能力の共有", "items": [{"id": "5.4.1", "s": "当組織は、医療へのアクセスとケアの質を改善するため、不利益を受けやすい人々を対象としたヘルスプロモーションや疾病予防の介入、および医療のイノベーションに関する研究を推進している。", "m": "測定可能な要素：大学・教育機関と連携した関連研究費への応募・採択、研究への参画、研究成果を文書で示せる。", "hi": "充分に実施されている"}, {"id": "5.4.2", "s": "当組織は、HPHの国際・国内・地域ネットワークにおける学習・共有活動に積極的に貢献している。", "m": "測定可能な要素：国際HPHネットワークの加盟組織であり、職員がネットワーク全体の活動（カンファレンス、タスクフォース、ウェビナー等）に貢献・参加している。", "hi": "充分に実施されている"}, {"id": "5.4.3", "s": "当組織は、患者、家族、市民、特に社会的に周縁化されたサービス利用者が、医療研究の研究課題の設定、研究方法の検討、研究成果の報告に参加するような、計画・評価・研究活動を支援している（参加型研究、質的研究、混合研究法を含む）。", "m": "測定可能な要素：社会的に周縁化されたサービス利用者が、研究およびサービス提供の優先課題の設定に参加していることを示せる。", "hi": "充分に実施されている"}, {"id": "5.4.4", "s": "当組織は、健康の決定要因と、より広い社会の健康課題について市民に啓発・教育を行っている。", "m": "測定可能な要素：公開講座、プレスリリース、ウェブ情報等、市民向け教育・啓発の実績を文書で示せる。", "hi": "充分に実施されている"}, {"id": "5.4.5", "s": "当組織は、意思決定者に継続的に情報を提供し、対話するための仕組みと場を整備している。", "m": "測定可能な要素：ワーキンググループ等の議事録から、意思決定者との対話が行われていることを確認できる。", "hi": "充分に実施されている"}]}]}];
@@ -248,7 +253,11 @@ const KEY='hph2020-v2-draft',HKEY='hph2020-v2-history',UKEY='hph2020-v2-users',A
 const $=s=>document.querySelector(s);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const isObj=Roster.isObj;
-const fresh=()=>({f:{},r:{},n:{},c:{},cn:{},bulk:{},bulkn:{},base:null,saved:null,savedId:null,pristine:false});
+// 評価の版：質問文と10段階は同じで、各項目の下に出す「評価の指標」の文面だけが変わる
+const INDKEYS=['std','saitama-hosp','saitama-care'];
+const indShort=k=>k==='saitama-hosp'?INDICATORS[k].short:k==='saitama-care'?INDICATORS[k].short:'標準（PDF）';
+const indOf=x=>INDKEYS.includes(x?.ind)?x.ind:'std';
+const fresh=()=>({ind:'std',f:{},r:{},n:{},c:{},cn:{},bulk:{},bulkn:{},base:null,saved:null,savedId:null,pristine:false});
 let st=fresh(),canStore=true,roster=null;
 // 下書き：壊れている場合は、元の文字列を別の場所に退避してから使い直す。退避できなければ上書きしない
 const BROKEN='hph2020-v2-draft-broken-v1-';
@@ -257,7 +266,7 @@ let draftSeen=null,draftLocked=false,draftConflict=false,draftBroken=false;
 try{draftSeen=localStorage.getItem(KEY)}catch(e){canStore=false}
 if(draftSeen!==null){
   let d=null;try{d=JSON.parse(draftSeen)}catch(e){}
-  if(isObj(d)&&isObj(d.r)&&isObj(d.f)&&strValues(d.f)&&strValues(d.r)&&(d.n===undefined||strValues(d.n))&&['c','cn','bulk','bulkn'].every(k=>d[k]===undefined||isObj(d[k])))st={...fresh(),...d};
+  if(isObj(d)&&isObj(d.r)&&isObj(d.f)&&strValues(d.f)&&strValues(d.r)&&(d.n===undefined||strValues(d.n))&&['c','cn','bulk','bulkn'].every(k=>d[k]===undefined||isObj(d[k]))&&(d.ind===undefined||INDKEYS.includes(d.ind)))st={...fresh(),...d};
   else{draftBroken=true;try{localStorage.setItem(BROKEN+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),draftSeen)}catch(e){draftLocked=true}}
 }
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -317,7 +326,7 @@ function brokenNote(){
 const SIDRE=/^\d{4}-\d{4}-\d{2}$/,PIDRE=/^P(-[A-HJ-NP-Z2-9]{5}){4}$/;
 const strMap=o=>isObj(o)&&Object.values(o).every(v=>typeof v==='string');
 function validRec(x){
-  return isObj(x)&&typeof x.id==='string'&&!!x.id&&typeof x.savedAt==='string'&&!Number.isNaN(Date.parse(x.savedAt))&&x.ver===VER&&isObj(x.f)&&isObj(x.r)&&strMap(x.n)&&isObj(x.c)&&isObj(x.cn)&&['bulk','bulkn'].every(k=>x[k]===undefined||isObj(x[k]))
+  return isObj(x)&&typeof x.id==='string'&&!!x.id&&typeof x.savedAt==='string'&&!Number.isNaN(Date.parse(x.savedAt))&&x.ver===VER&&isObj(x.f)&&isObj(x.r)&&strMap(x.n)&&isObj(x.c)&&isObj(x.cn)&&['bulk','bulkn'].every(k=>x[k]===undefined||isObj(x[k]))&&(x.ind===undefined||INDKEYS.includes(x.ind))
    &&['unit','sid','org','date','who'].every(k=>typeof x.f[k]==='string')&&['事業所','個人'].includes(x.f.unit)&&SIDRE.test(x.f.sid)&&(x.f.unit!=='個人'||PIDRE.test(x.f.pid))&&validLidOf(x.f.lid,x.f.sid)&&(!x.f.lid||typeof x.f.lname==='string')
    &&Object.values(x.r).every(v=>typeof v==='string'&&/^([1-9]|10|NA)$/.test(v))
 }
@@ -343,8 +352,9 @@ const sname=f=>f.unit==='個人'?`個人：${f.pid}／${placeName(f)}（${f.lid|
 const order=(a,b)=>a.f.date.localeCompare(b.f.date)||a.savedAt.localeCompare(b.savedAt);
 const latest=(k,h)=>h.filter(x=>skey(x.f)===k).sort(order).pop();
 const hm=(iso,more)=>new Date(iso).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',...more});
-const recName=x=>x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}（${hm(x.savedAt,{second:'2-digit'})}保存）　${x.f.unit==='個人'?'個人評価':x.f.who||'評価者未記入'}`;
-const snapshot=()=>JSON.stringify([['unit','sid','lid','pid','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort(),...[st.bulk,st.bulkn].filter(m=>m&&Object.keys(m).length).map(m=>Object.keys(m).sort())]);
+const indTag=x=>indOf(x)==='std'?'':`・${indShort(indOf(x))}`;
+const recName=x=>(x.id===''?'入力中の評価（未保存の状態を含む）':`${x.f.date}（${hm(x.savedAt,{second:'2-digit'})}保存）　${x.f.unit==='個人'?'個人評価':x.f.who||'評価者未記入'}`)+indTag(x);
+const snapshot=()=>JSON.stringify([['unit','sid','lid','pid','date','who'].map(k=>st.f[k]||''),Object.entries(st.r).sort(),Object.entries(st.n).filter(e=>e[1]).sort(),Object.keys(st.c).sort(),Object.keys(st.cn).sort(),...[st.bulk,st.bulkn].filter(m=>m&&Object.keys(m).length).map(m=>Object.keys(m).sort()),...(indOf(st)!=='std'?[indOf(st)]:[])]);
 const hasInput=()=>Object.keys(st.r).length>0||Object.values(st.n).some(v=>v);
 const unsaved=()=>hasInput()&&st.saved!==snapshot();
 const recorded=()=>!!st.savedId&&st.saved===snapshot()&&(readHist()||[]).some(x=>x.id===st.savedId);
@@ -399,7 +409,7 @@ function setSubject(k,v){
   const replace=!hasInput()||st.pristine||recorded();
   // 入力中の内容がある対象から離れるときは、その対象の評価者と評価日を覚えておく
   if(!replace&&complete(st.f)&&(!st.owner||skey(st.owner)===skey(st.f))){st.owner={...st.f};st.back={f:{...st.f},touched:{...st.touched}}}
-  const before=JSON.stringify(st),prevKey=complete(st.f)?skey(st.f):null;
+  const before=JSON.stringify(st),prevKey=complete(st.f)?skey(st.f):null,ind0=indOf(st);
   if(!replace)userDirty=true;
   if(k==='place'){const lid=LIDRE.test(v);st.f.sid=lid?v.slice(0,12):v;st.f.lid=lid?v:'';st.f.pid=''}
   else{st.f[k]=v;if(k==='lid')st.f.pid=''}
@@ -417,7 +427,7 @@ function setSubject(k,v){
   if(replace){
     const f={...st.f},touched=st.touched;st=fresh();st.f=f;if(touched)st.touched=touched;
     const x=complete(f)&&canEval(f)?latest(skey(f),readHist()||[]):null;
-    if(x){fillFrom(x);if(!touched?.who)st.f.who=x.f.who}
+    if(x){fillFrom(x);if(!touched?.who)st.f.who=x.f.who}else st.ind=ind0;
     render();save();
   }else{if(complete(st.f))st.owner={...st.f};syncForm();save();status();$('#state').textContent='入力中の内容を残したまま対象を変えました。この対象の評価で間違いないか確認してください。'}
 }
@@ -444,6 +454,7 @@ async function moveInput(to){
   render();save();$('#state').textContent='確認済みの内容を、この対象の評価にしました。評価者と評価日を確認してください。';return true
 }
 function fillFrom(x){
+  st.ind=indOf(x);
   st.r={...x.r};st.n={...x.n};st.c={};st.cn={};st.bulk={};st.bulkn={};st.base=x.id;st.savedId=null;
   for(const k in st.r)st.c[k]=true;for(const k in st.n)if(st.n[k])st.cn[k]=true;
   st.owner={...st.f};st.pristine=true;st.saved=snapshot();
@@ -467,7 +478,7 @@ function card(){
   $('#card').hidden=!on;$('#pick').hidden=on;
   if(on){
     $('#cardName').textContent=sname(st.f);
-    $('#cardInfo').textContent=`評価日：${st.f.date||'未入力'}`+(st.f.unit==='個人'?'':`　評価者：${st.f.who||'未記入'}`);
+    $('#cardInfo').textContent=`評価日：${st.f.date||'未入力'}`+(st.f.unit==='個人'?'':`　評価者：${st.f.who||'未記入'}`)+`　評価の版：${indShort(indOf(st))}`;
   }
   const t=resumeTarget();
   $('#begin').textContent=!t?'評価の入力へ進む ↓':st.pristine&&st.base?`前回の内容を確認する（${t.name}から）`:`続きから（${t.name}）`;
@@ -593,7 +604,7 @@ function barText(){
   const f=st.f;
   // 長い名称が切れても分かるように、事業所名を先に出す
   $('#barWho').textContent=complete(f)?(f.unit==='個人'?`個人 …${f.pid.slice(-5)}／`:'')+(f.lid?`${unitName(f)}／${subjectName(f)}`:placeName(f)):'対象が未選択です';
-  $('#printHead').textContent=`対象：${complete(f)?sname(f):'未選択'}\n評価日：${f.date||'未入力'}`+(f.unit==='個人'?'':`　評価者：${f.who||'未記入'}`);
+  $('#printHead').textContent=`対象：${complete(f)?sname(f):'未選択'}\n評価日：${f.date||'未入力'}`+(f.unit==='個人'?'':`　評価者：${f.who||'未記入'}`)+`　評価の版：${indShort(indOf(st))}`;
   const done=complete(f)&&!findOpen(0);
   $('#next').textContent=!complete(f)?'対象を選ぶ':done?'保存へ':'次へ ↓';
   // 2回目以降は、変わった項目を直したら、どこからでも保存に進める
@@ -642,6 +653,19 @@ function rangeButtons(ci){
   const b=el('button',{type:'button',textContent:`基準${ci+1}をリセット`,onclick:()=>resetRange(ci)});
   return el('details',{className:'small hbar'},el('summary',{textContent:`その他（基準${ci+1}の入れ直し・リセット）`}),el('div',{className:'act'},a,b))
 }
+// 評価の指標（版ごとの文面）。標準（PDF）には出さない
+function indBlock(id){
+  const k=indOf(st),lines=k==='std'?null:INDICATORS[k]?.items[id];
+  if(!lines)return document.createDocumentFragment();
+  return el('div',{className:'indic'},el('div',{className:'indh',textContent:`評価の指標（${indShort(k)}）`}),...lines.map(t=>el('div',{textContent:t})))
+}
+function drawInd(){
+  const sel=$('#ind');sel.textContent='';
+  INDKEYS.forEach(k=>sel.append(el('option',{value:k,textContent:indShort(k)})));sel.value=indOf(st);
+  const b=getRec(st.base),bk=b?indOf(b):null;
+  $('#indNote').textContent=!b?'':bk===indOf(st)?`前回の記録も同じ版（${indShort(bk)}）です。`:`前回の記録は「${indShort(bk)}」です。版が違っても前回値は引き継げますが、比べるときは版の違いに注意してください。`;
+  $('#main').classList.toggle('noind',!$('#indShow').checked)
+}
 function render(){
   st.f.date??=today();st.f.unit??='事業所';st.f.sid??='';
   $('#main').textContent='';$('#tabs').textContent='';
@@ -652,7 +676,7 @@ function render(){
    c.subs.forEach(s=>{
     sec.append(el('h3',{textContent:`${s.id}. サブ基準：${s.title}`}));
     s.items.forEach(it=>{
-     const box=el('div',{className:'item',id:'i'+it.id},el('div',{textContent:`${it.id}. ${it.s}`}),el('div',{className:'m',textContent:it.m}),
+     const box=el('div',{className:'item',id:'i'+it.id},el('div',{textContent:`${it.id}. ${it.s}`}),el('div',{className:'m',textContent:it.m}),indBlock(it.id),
        el('div',{className:'ends'},el('span',{textContent:'未実施'}),el('span',{textContent:it.hi})));
      const btns=[],pl=el('div',{className:'prev'});
      const undo=el('button',{type:'button',textContent:'取消',className:'undo',tabIndex:-1,ariaLabel:`${it.id}の回答を取り消す`});
@@ -703,7 +727,7 @@ function render(){
    if(ci<DATA.length-1){const nx=el('button',{type:'button',textContent:`基準${ci+2}へ進む →`});nx.onclick=()=>{show(ci+1);$('#main').scrollIntoView()};nav.append(nx)}
    sec.append(nav);$('#main').append(sec)
   });
-  syncForm();show(cur);progress();status()
+  syncForm();drawInd();show(cur);progress();status()
 }
 $('#barSave').onclick=()=>$('#commit').click();
 $('#next').onclick=()=>{
@@ -715,8 +739,8 @@ function chooseTarget(){pickOpen=true;card();const e=!st.f.sid?$('#sid'):$('#pid
 // ---- CSVとダウンロード ----
 const csvRows=rows=>{const q=v=>{v=String(v??'');if(/^[\t\r\n]|^[\s\u3000]*[=+\-@＝＋－＠]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')};
 function csvText(list){
-  const rows=[['記録ID','保存日時','評価票の版','記録時のアプリの版','名簿の版','評価単位','対象ID','会員番号','枝番','個人ID','法人・事業所名','組織内事業所ID','組織内事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
-  for(const x of list){const sid=x.f.sid||'',base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,x.id?x.appVer||'':APP_VERSION,x.id?x.rosterRevision||'':roster?.revision||'',x.f.unit,sid,sid.slice(0,9),sid.slice(10),x.f.unit==='個人'?x.f.pid||'':'',x.f.org||'',x.f.lid||'',unitName(x.f),x.f.date||'',x.f.unit==='個人'?'':x.f.who||''];
+  const rows=[['記録ID','保存日時','評価票の版','評価の版（指標の文面）','記録時のアプリの版','名簿の版','評価単位','対象ID','会員番号','枝番','個人ID','法人・事業所名','組織内事業所ID','組織内事業所名','評価日','評価者','種別','番号','基準','サブ基準','基準文','測定可能な要素','評価（1-10・該当なし）','確認状態','備考と考察']];
+  for(const x of list){const sid=x.f.sid||'',base=[x.id||'（未保存）',x.savedAt||'',x.ver||VER,indShort(indOf(x)),x.id?x.appVer||'':APP_VERSION,x.id?x.rosterRevision||'':roster?.revision||'',x.f.unit,sid,sid.slice(0,9),sid.slice(10),x.f.unit==='個人'?x.f.pid||'':'',x.f.org||'',x.f.lid||'',unitName(x.f),x.f.date||'',x.f.unit==='個人'?'':x.f.who||''];
    DATA.forEach(c=>c.subs.forEach(s=>{const cn=`${c.id}. ${c.title}`,sn=`${s.id}. ${s.title}`;
     s.items.forEach(i=>{const v=x.r[i.id];rows.push([...base,'評価',i.id,cn,sn,i.s,i.m,v==='NA'?'該当なし':v||'',!v?'':x.c[i.id]?'前回値のまま':x.bulk?.[i.id]?'まとめて確定（前回と同じ）':'確認済み',''])});
     rows.push([...base,'備考',s.id,cn,sn,'','','',!x.n[s.id]?'':x.cn[s.id]?'前回値のまま':x.bulkn?.[s.id]?'まとめて確定（前回と同じ）':'確認済み',x.n[s.id]||''])}))}
@@ -759,7 +783,7 @@ $('#commit').onclick=()=>{
   const canBulk=!other&&!!src&&restR.length+restN.length>0;
   const wasUnc=restR.filter(i=>src?.r[i.id]===st.r[i.id]&&src.c[i.id]).length,wasBulk=restR.filter(i=>src?.r[i.id]===st.r[i.id]&&src.bulk?.[i.id]).length;
   const intro=(other?'【注意】前回値の引き継ぎ元と、対象が違います。\n\n':'')+'この内容を記録しますか？\n\n';
-  const head=`対象：${sname(st.f)}\n評価日：${st.f.date}`+(st.f.unit==='個人'?'':`　評価者：${st.f.who||'未記入'}`)+`\n点：今回確認 ${ok-marked}件（うち該当なし ${na}件）`+(marked?`\n　　まとめて確定済み ${marked}件`:'')+`\n　　前回のまま（未確認） ${unc}件\n　　未回答 ${miss}件\nメモ：今回書いた・直した ${m.written}件／前回と同じで確認 ${m.same}件／前回のまま（未確認） ${m.carried}件`+(m.removed?`／消した ${m.removed}件`:'');
+  const head=`対象：${sname(st.f)}\n評価日：${st.f.date}`+(st.f.unit==='個人'?'':`　評価者：${st.f.who||'未記入'}`)+`\n評価の版：${indShort(indOf(st))}`+(src&&indOf(src)!==indOf(st)?`（前回は${indShort(indOf(src))}）`:'')+`\n点：今回確認 ${ok-marked}件（うち該当なし ${na}件）`+(marked?`\n　　まとめて確定済み ${marked}件`:'')+`\n　　前回のまま（未確認） ${unc}件\n　　未回答 ${miss}件\nメモ：今回書いた・直した ${m.written}件／前回と同じで確認 ${m.same}件／前回のまま（未確認） ${m.carried}件`+(m.removed?`／消した ${m.removed}件`:'');
   const plain='記録先はこの端末です。この操作では公開されません。';
   let more=null,body;
   if(canBulk){
@@ -781,6 +805,7 @@ $('#commit').onclick=()=>{
    const bulk={...st.bulk},bulkn={...st.bulkn};
    if(all){for(const i of restR){bulk[i.id]=true;delete rec.c[i.id]}for(const x of restN){bulkn[x.id]=true;delete rec.cn[x.id]}}
    if(Object.keys(bulk).length)rec.bulk=bulk;if(Object.keys(bulkn).length)rec.bulkn=bulkn;
+   if(indOf(st)!=='std')rec.ind=indOf(st);
    if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
    if(all){st.c={...rec.c};st.cn={...rec.cn};st.bulk={...bulk};st.bulkn={...bulkn}}
    st.saved=snapshot();st.savedId=id;st.pristine=false;save();if(all){const y=scrollY;render();window.scrollTo(0,y)}status();window.Share?.count();say((all?`残りの点 ${restR.length}件とメモ ${restN.length}件を確定しました。`:'')+'この端末に記録しました。他の端末にはまだありません。他の端末でも使うには「この記録を共有する」を押してください。')
@@ -791,6 +816,9 @@ $('#loadOther').onclick=()=>location.reload();
 $('#keepMine').onclick=async()=>{if(!await ask('別の画面で変えた入力中の内容は、この画面の内容で置き換わります。保存済みの記録は消えません。','上書きする'))return;seeDraft();draftConflict=false;$('#conflict').hidden=true;save();status()};
 $('#saveMine').onclick=()=>download(`HPH自己評価_この画面の入力_${today()}.csv`,csvText([st]),'text/csv','#msg');
 $('#goAi').onclick=()=>openAi(st.savedId,'form');
+$('#ind').onchange=e=>{st.ind=e.target.value;userDirty=true;render();changed()};
+try{if(localStorage.getItem('hph2020-v2-indshow')==='0')$('#indShow').checked=false}catch(e){}
+$('#indShow').onchange=()=>{try{localStorage.setItem('hph2020-v2-indshow',$('#indShow').checked?'1':'0')}catch(e){}drawInd()};
 $('#begin').onclick=()=>{const t=resumeTarget();if(t){jump(t);setPos(t.key)}else{$('#main').scrollIntoView();barState()}};
 $('#goNext').onclick=()=>{const x=getRec(st.savedId);if(x){carryFrom(x);$('#msg').textContent=''}};
 
@@ -899,6 +927,7 @@ function drawDiff(cmp){
    const k=!x?'新たに回答':!y?'未回答になった':x==='NA'||y==='NA'?'「該当なし」との切り替え':+y>+x?'上昇':'低下';
    g[k].push({i,text:`${label(x)} → ${label(y)}${x&&y&&x!=='NA'&&y!=='NA'?`（${+y>+x?'+':''}${y-x}）`:''}${b.c[i.id]?'（比較先は未確認）':b.bulk?.[i.id]?'（比較先はまとめて確定）':''}`})
   }
+  if(indOf(a)!==indOf(b))out.append(el('p',{className:'warn',textContent:`2件は評価の版が違います（${indShort(indOf(a))} → ${indShort(indOf(b))}）。質問と10段階は同じですが、参考にした指標の文面が違います。`}));
   out.append(el('p',{textContent:Object.entries(g).map(([k,v])=>`${k} ${v.length}`).concat(`変化なし ${same}`,`両方未回答 ${both}`).join('、')}));
   if(carried)out.append(el('p',{className:'warn',textContent:`比較先には前回値のままの項目が${carried}件あります。「変化なし」は再評価した結果とは限りません。`}));
   const bk=items.filter(i=>b.r[i.id]&&b.bulk?.[i.id]).length;
@@ -1067,6 +1096,7 @@ function buildPrompt(x,withNotes,withNames){
   '・評価は1（未実施）〜10の10段階と「該当なし」です。総合点・達成率は計算せず、他の事業所との順位付けもしないでください。',
   `・中央値と平均は${REF}です。`,
   '・「該当なし」「未回答」「未確認（前回値のまま）」は、点数として扱わないでください。',
+  `・評価の版は「${indShort(indOf(x))}」です。質問と10段階は共通で、版により参考の指標の文面だけが違います。`+(prev&&indOf(prev)!==indOf(x)?`前回は「${indShort(indOf(prev))}」でした。`:''),
   '・「まとめて確定」は、評価者が前回と同じとしてまとめて確定した値です。1項目ずつ見直した値とは区別してください。',
   '・ここにない事実を推測で補わないでください。分からないことは「確認が必要」と書いてください。',
   '・指摘には、必ず項目番号を付けてください。',

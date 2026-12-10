@@ -1,5 +1,6 @@
 // 共有データの共通処理。アプリ（ブラウザ）と、投稿を処理するプログラム（tools/process.mjs）の両方で使う。
 const ShareCore=(()=>{
+  const IND=['std','saitama-hosp','saitama-care'];
   const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
   const VER='HPH2020-SAT-1.1-ja';
   const MEMBER=/^\d{4}-\d{4}$/,SID=/^\d{4}-\d{4}-\d{2}$/,LID=/^\d{4}-\d{4}-00-L-[A-HJ-NP-Z2-9]{10}$/,PID=/^P(-[A-HJ-NP-Z2-9]{5}){4}$/;
@@ -32,7 +33,9 @@ const ShareCore=(()=>{
     // まとめて確定した値の印。回答があり、未確認ではない欄にだけ付く
     const bulk=x.bulk??{},bulkn=x.bulkn??{},marked=(m,key,val,un)=>map(m,key,v=>v===true)&&Object.keys(m).every(k=>val[k]&&!un[k]);
     if(!marked(bulk,ITEM,x.r,x.c)||!marked(bulkn,SUB,x.n,x.cn))return null;
-    return {...(Object.keys(bulk).length?{bulk}:{}),...(Object.keys(bulkn).length?{bulkn}:{}),id:x.id,savedAt:x.savedAt,ver:VER,appVer:str(x.appVer,20)?x.appVer:'',rosterRevision:Number.isInteger(x.rosterRevision)?x.rosterRevision:0,
+    // 評価の版（評価の指標の文面）。標準のときは書かない
+    if(x.ind!==undefined&&!IND.includes(x.ind))return null;
+    return {...(x.ind&&x.ind!=='std'?{ind:x.ind}:{}),...(Object.keys(bulk).length?{bulk}:{}),...(Object.keys(bulkn).length?{bulkn}:{}),id:x.id,savedAt:x.savedAt,ver:VER,appVer:str(x.appVer,20)?x.appVer:'',rosterRevision:Number.isInteger(x.rosterRevision)?x.rosterRevision:0,
       f:pick(f,['unit','sid','pid','org','lid','lname','date','who']),r:x.r,n:x.n,c:x.c,cn:x.cn,base:str(x.base,40)?x.base:null}
   }
   function answer(a){
