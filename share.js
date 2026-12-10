@@ -199,7 +199,7 @@ function describe(s){
   for(const u of s.units)L.push(`■事業所　${u.name}（${u.status==='active'?'利用中':'利用停止'}）`,`ID：${u.id}`,'');
   for(const x of s.records){
     L.push(`■記録　${sname(x.f)}`,`評価日：${x.f.date}`,x.f.unit==='個人'?`個人ID：${x.f.pid}`:`評価者：${x.f.who||'（未記入）'}`,`法人・事業所名：${x.f.org}`);
-    if(x.ind&&x.ind!=='std')L.push(`評価の版：${x.ind==='saitama-hosp'?'医療生協さいたま版（病院）':'医療生協さいたま◆介護◆版'}`);
+    if(x.ind&&x.ind!=='std')L.push(`評価の版：${x.ind==='hosp'?'病院版':'介護版'}`);
     L.push('評価：'+Object.entries(x.r).map(([k,v])=>`${k}=${label(v)}${x.c[k]?'（未確認）':x.bulk?.[k]?'（まとめて確定）':''}`).join('、'));
     for(const[k,v]of Object.entries(x.n))if(v)L.push(`備考と考察 ${k}${x.bulkn?.[k]?'（まとめて確定）':''}：${v}`);
     L.push('')

@@ -254,8 +254,8 @@ const $=s=>document.querySelector(s);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const isObj=Roster.isObj;
 // 評価の版：質問文と10段階は同じで、各項目の下に出す「評価の指標」の文面だけが変わる
-const INDKEYS=['std','saitama-hosp','saitama-care'];
-const indShort=k=>k==='saitama-hosp'?INDICATORS[k].short:k==='saitama-care'?INDICATORS[k].short:'標準（PDF）';
+const INDKEYS=['std','hosp','care'];
+const indShort=k=>k==='hosp'?INDICATORS[k].short:k==='care'?INDICATORS[k].short:'標準（PDF）';
 const indOf=x=>INDKEYS.includes(x?.ind)?x.ind:'std';
 const fresh=()=>({ind:'std',f:{},r:{},n:{},c:{},cn:{},bulk:{},bulkn:{},base:null,saved:null,savedId:null,pristine:false});
 let st=fresh(),canStore=true,roster=null;

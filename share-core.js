@@ -1,6 +1,6 @@
 // 共有データの共通処理。アプリ（ブラウザ）と、投稿を処理するプログラム（tools/process.mjs）の両方で使う。
 const ShareCore=(()=>{
-  const IND=['std','saitama-hosp','saitama-care'];
+  const IND=['std','hosp','care'];
   const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
   const VER='HPH2020-SAT-1.1-ja';
   const MEMBER=/^\d{4}-\d{4}$/,SID=/^\d{4}-\d{4}-\d{2}$/,LID=/^\d{4}-\d{4}-00-L-[A-HJ-NP-Z2-9]{10}$/,PID=/^P(-[A-HJ-NP-Z2-9]{5}){4}$/;
