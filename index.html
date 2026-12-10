@@ -48,7 +48,7 @@ html:has(body.barOn){scroll-padding-bottom:var(--barh,80px)}.printOnly{display:n
 textarea.memo{min-height:64px;resize:vertical;overflow:hidden}.memoState{font-size:.85rem;margin:2px 0}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:2px solid var(--ac);padding:6px 10px}
 #barIn{max-width:720px;margin:auto;display:flex;gap:10px;align-items:center}#barText{flex:1;min-width:0;line-height:1.35}
-#barWho{font-size:.85rem;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#bar.big #barWho{-webkit-line-clamp:1}#bar.big{padding:4px 8px}#bar.big #barIn{gap:6px}#bar.big.two #barIn{flex-wrap:wrap;justify-content:flex-end}#bar.big.two #barText{flex:1 1 9em}#bar.big #barText{line-height:1.2}#bar.big #next{min-width:0;padding-left:8px;padding-right:8px}#prog,#barMsg{font-size:.8rem}#next{flex:none;min-width:104px;min-height:48px}
+#barWho{font-size:.85rem;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#bar.big #barWho{-webkit-line-clamp:1}#bar.big{padding:4px 8px}#toast{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);max-width:700px;margin:auto;font-size:.9rem;font-weight:700;background:var(--ac);color:var(--bg);border-radius:8px;padding:8px 12px;box-shadow:0 2px 8px #0004;white-space:pre-wrap}#toast[hidden]{display:none}#bar.big #barIn{gap:6px}#bar.big.two #barIn{flex-wrap:wrap;justify-content:flex-end}#bar.big.two #barText{flex:1 1 9em}#bar.big #barText{line-height:1.2}#bar.big #next{min-width:0;padding-left:8px;padding-right:8px}#prog,#barMsg{font-size:.8rem}#next{flex:none;min-width:104px;min-height:48px}
 body.barOn{padding-bottom:var(--barh,70px)}
 #card{border:2px solid var(--ac);border-radius:8px;padding:10px;margin:8px 0}#cardName{font-weight:700;overflow-wrap:anywhere}#begin{width:100%}
 #conflict{border:2px solid var(--wfg);background:var(--wbg);border-radius:8px;padding:10px;margin:8px;position:sticky;bottom:80px;z-index:4}
@@ -237,7 +237,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <p style="font-size:.75rem">出典：International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg; November 2021.（日本語版）<br>© The International Network of Health Promoting Hospitals and Health Services 2021</p>
 </footer>
 <div id="conflict" role="alert" hidden><b>別の画面（タブ）で、入力中の内容が変わりました。この画面の内容は、まだ自動保存していません。</b><div class="act"><button id="loadOther" type="button">別の画面の内容を読み込む（この画面の未保存分は消えます）</button><button id="keepMine" type="button">この画面の内容で上書きする</button><button id="saveMine" type="button">この画面の内容をCSVで保存</button></div></div>
-<div id="bar" class="hbar" hidden><div id="barIn"><div id="barText"><div id="barWho"></div><div id="prog"></div><div id="barMsg" role="status"></div></div><button id="barSave" type="button" hidden>保存へ</button><button id="next" type="button" class="primary">次へ ↓</button></div></div>
+<div id="bar" class="hbar" hidden><div id="toast" role="status" hidden></div><div id="barIn"><div id="barText"><div id="barWho"></div><div id="prog"></div><div id="barMsg" role="status"></div></div><button id="barSave" type="button" hidden>保存へ</button><button id="next" type="button" class="primary">次へ ↓</button></div></div>
 <dialog id="dlg"><div id="dlgText" style="white-space:pre-wrap" tabindex="0"></div><div class="act dlgAct" style="justify-content:flex-end"><button id="dlgNo" type="button">キャンセル</button><button id="dlgAlt" type="button" hidden></button><button id="dlgOk" type="button"></button></div></dialog>
 <script src="roster.js"></script>
 <script src="share-core.js"></script>
@@ -705,7 +705,7 @@ function render(){
   });
   syncForm();show(cur);progress();status()
 }
-$('#barSave').onclick=()=>{$('#commit').click();if(!$('#dlg').open)$('#state').scrollIntoView({block:'center'})};
+$('#barSave').onclick=()=>$('#commit').click();
 $('#next').onclick=()=>{
   if(!complete(st.f))return chooseTarget();
   goNext()
@@ -740,7 +740,8 @@ function memoCounts(base){
 }
 $('#carry').onclick=()=>{const x=latest(skey(st.f),readHist()||[]);if(x)carryFrom(x)};
 $('#commit').onclick=()=>{
-  const say=t=>$('#state').textContent=t;
+  // 上の表示が画面外でも気づけるよう、下のバーの上にも数秒間、同じ文を出す
+  const say=t=>{$('#state').textContent=t;const o=$('#toast');o.textContent=t;o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true},9000)};
   if(!roster)return say('名簿を読み込めていないため、記録できません。');
   if(!st.f.sid)return say('法人・事業所を選んでください。');
   if(!canEval(st.f))return say('この対象は現在、新しい評価を記録できません（利用停止中または対象外）。');
@@ -785,7 +786,7 @@ $('#commit').onclick=()=>{
    st.saved=snapshot();st.savedId=id;st.pristine=false;save();if(all){const y=scrollY;render();window.scrollTo(0,y)}status();window.Share?.count();say((all?`残りの点 ${restR.length}件とメモ ${restN.length}件を確定しました。`:'')+'この端末に記録しました。他の端末にはまだありません。他の端末でも使うには「この記録を共有する」を押してください。')
   })
 };
-$('#commit2').onclick=()=>{$('#commit').click();$('#state').scrollIntoView({block:'center'})};
+$('#commit2').onclick=()=>$('#commit').click();
 $('#loadOther').onclick=()=>location.reload();
 $('#keepMine').onclick=async()=>{if(!await ask('別の画面で変えた入力中の内容は、この画面の内容で置き換わります。保存済みの記録は消えません。','上書きする'))return;seeDraft();draftConflict=false;$('#conflict').hidden=true;save();status()};
 $('#saveMine').onclick=()=>download(`HPH自己評価_この画面の入力_${today()}.csv`,csvText([st]),'text/csv','#msg');
