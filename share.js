@@ -1,8 +1,12 @@
-// 共有（GitHubの投稿機能を使う）。送信は利用者がGitHubの画面で投稿し、読み込みは公開データを取得する。
+// 共有。送信は中継（relay-config.js の HPH_SHARE_RELAY。Google Apps Script）へ送り、読み込みは公開データを取得する。
+// 利用者のアカウントは要らない。送れなかったものは端末に残し（送信待ち）、ネットにつながったときに送り直す。
 (()=>{
 const REPO='FumihiroSaitoh/hph-self-assessment';
-const BASE=`https://raw.githubusercontent.com/${REPO}/data/shared/`;
-const SKEY='hph2020-v2-shared',URLMAX=6000,BODYMAX=60000;
+const RELAY=(typeof window.HPH_SHARE_RELAY==='string'&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(window.HPH_SHARE_RELAY))?window.HPH_SHARE_RELAY:'';
+// 試験版は試験用のデータ（dataブランチではなく data-test）を使う
+const CHANNEL=window.HPH_SHARE_CHANNEL==='test'?'test':'main';
+const BASE=`https://raw.githubusercontent.com/${REPO}/${CHANNEL==='test'?'data-test':'data'}/shared/`;
+const SKEY='hph2020-v2-shared',OKEY='hph2020-v2-outbox';
 const readMeta=()=>{try{const m=JSON.parse(localStorage.getItem(SKEY));if(m&&Array.isArray(m.records)&&Array.isArray(m.ai)&&isObj(m.units))return m}catch(e){}return{records:[],ai:[],units:{}}};
 const writeMeta=m=>writeKey(SKEY,m);
 const sig=u=>JSON.stringify([u.name,u.status]);
@@ -140,24 +144,74 @@ function afterPull(){
 }
 
 // ---- 未共有のデータ ----
+// 送ったもの（sent）と送信待ち（outbox）は、未共有に数えない
 function pending(){
-  const meta=readMeta(),done=new Set(meta.records),doneA=new Set(meta.ai),h=readHist()||[];
+  const meta=readMeta(),out=readOutbox(),waiting=new Set(out.flatMap(o=>o.keys));
+  const done=new Set([...meta.records,...meta.sent||[]]),doneA=new Set([...meta.ai,...meta.sentAi||[]]),sentU=isObj(meta.sentUnits)?meta.sentUnits:{},h=readHist()||[];
   const clash=new Set(meta.conflicts||[]);
-  return{records:h.filter(x=>!done.has(x.id)&&!clash.has(x.id)).sort(order),units:(readUnits()||[]).filter(u=>meta.units[u.id]!==sig(u)),ai:(readAi()||[]).filter(a=>!doneA.has(a.id)&&!clash.has(a.recordId)&&h.some(x=>x.id===a.recordId))}
+  return{records:h.filter(x=>!done.has(x.id)&&!clash.has(x.id)&&!waiting.has(key('records',x.id))).sort(order),
+    units:(readUnits()||[]).filter(u=>meta.units[u.id]!==sig(u)&&sentU[u.id]!==sig(u)&&!waiting.has(key('units',u.id))),
+    ai:(readAi()||[]).filter(a=>!doneA.has(a.id)&&!clash.has(a.recordId)&&h.some(x=>x.id===a.recordId)&&!waiting.has(key('ai',a.id)))}
 }
 function count(){
-  const p=pending(),n=p.records.length+p.units.length+p.ai.length;
-  $('#openShare').textContent=n?`共有する（未共有${n}件）`:'共有する'
+  const p=pending(),n=p.records.length+p.units.length+p.ai.length,w=readOutbox().length;
+  $('#openShare').textContent=(n?`共有する（未共有${n}件）`:'共有する')+(w?`（送信待ち${w}件）`:'')
+}
+// ---- 送信待ち（中継に送れなかったもの） ----
+function readOutbox(){try{const v=JSON.parse(localStorage.getItem(OKEY));if(Array.isArray(v))return v.filter(o=>isObj(o)&&typeof o.id==='string'&&isObj(o.payload)&&Array.isArray(o.keys))}catch(e){}return[]}
+const writeOutbox=v=>writeKey(OKEY,v);
+// 中継へ1件送る。'ok' のときだけ送ったことにする
+async function relay(o){
+  if(!RELAY)return'norelay';
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const res=await fetch(RELAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...o.payload,channel:CHANNEL}),credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});
+    const r=await res.json();
+    if(r&&r.ok)return'ok';
+    return r&&(r.error==='limit'||r.error==='busy')?'limit':r&&(r.error==='format'||r.error==='toolong')?'format':'error'
+  }catch(e){return'net'}finally{clearTimeout(t)}
+}
+function markSent(o){
+  const meta=readMeta();meta.sent=meta.sent||[];meta.sentAi=meta.sentAi||[];if(!isObj(meta.sentUnits))meta.sentUnits={};
+  const p=o.payload;
+  for(const x of p.records)if(!meta.sent.includes(x.id))meta.sent.push(x.id);
+  for(const a of p.ai)if(!meta.sentAi.includes(a.id))meta.sentAi.push(a.id);
+  for(const u of p.units)meta.sentUnits[u.id]=sig(u);
+  writeMeta(meta)
+}
+// 送信待ちを古い順に送る。送れないものがあったら、そこで止めて後で送り直す
+let flushing=null;
+function flush(){
+  if(flushing)return flushing;
+  flushing=(async()=>{
+    let last='ok',sent=0;const results={};
+    for(const o of readOutbox()){
+      last=await relay(o);results[o.id]=last;
+      if(last==='format'){writeOutbox(readOutbox().filter(v=>v.id!==o.id));continue} // 中継が受け付けない形。送り直しても変わらないので、送信待ちから外して未共有に戻す
+      if(last!=='ok')break;
+      markSent(o);writeOutbox(readOutbox().filter(v=>v.id!==o.id));sent++
+    }
+    count();
+    if(sent)setTimeout(()=>pull(),120000); // 反映には数分かかる
+    return{last,sent,results,left:readOutbox().length}
+  })().finally(()=>{flushing=null});
+  return flushing
+}
+function waitNote(){
+  const w=readOutbox().length,e=$('#shareWait');
+  e.hidden=!w;e.textContent=w?`送信待ちが${w}件あります。ネットにつながったときに自動で送ります。`:''
 }
 window.Share={
   isRecordShared:id=>readMeta().records.includes(id),
   isRecordClash:id=>(readMeta().conflicts||[]).includes(id),
-  isUnitShared:id=>readMeta().units[id]!==undefined,
+  // 送ったが、まだ共有データで確かめていない（'sent'）、送信待ち（'waiting'）
+  recordSending:id=>readOutbox().some(o=>o.keys.includes(key('records',id)))?'waiting':(readMeta().sent||[]).includes(id)?'sent':'',
+  isUnitShared:id=>readMeta().units[id]!==undefined||isObj(readMeta().sentUnits)&&readMeta().sentUnits[id]!==undefined||readOutbox().some(o=>o.keys.includes(key('units',id))),
   count,pull,open
 };
 
 // ---- 送信の画面 ----
-let picks=new Set(),shareMember='',shareBack='form',seq=0,payloadText='';
+let picks=new Set(),shareMember='',shareBack='form',seq=0;
 const key=(t,id)=>t+':'+id;
 const memberFor={records:x=>memberOf(x.f.sid),units:u=>memberOf(u.parent),ai:a=>memberOf((getRec(a.recordId)||{f:{}}).f.sid)};
 function open(focus,back){
@@ -167,7 +221,8 @@ function open(focus,back){
   shareMember=fx?memberOf(fx.f.sid):all.includes(memberOf(st.f.sid))?memberOf(st.f.sid):all[0]||'';
   // 初めから選ぶのは、指定された記録だけ。以前からの記録は利用者が選ぶ
   picks=new Set(fx&&p.records.some(x=>x.id===focus)?[key('records',focus)]:[]);
-  showScreen('share');$('#shareMsg').textContent='';drawShare();window.scrollTo(0,0)
+  showScreen('share');$('#shareMsg').textContent='';drawShare();waitNote();window.scrollTo(0,0);
+  if(readOutbox().length&&navigator.onLine)flush().then(()=>{waitNote();if(!$('#share').hidden)drawShare()})
 }
 function drawShare(){
   const p=pending(),sel=$('#shareMember');
@@ -213,10 +268,10 @@ async function encode(obj){
   let bin='';for(let i=0;i<out.length;i+=0x8000)bin+=String.fromCharCode(...out.subarray(i,i+0x8000));
   return `HPH-SHARE-1:${mode}:${btoa(bin)}:END`
 }
-let link={href:'',long:false};
+let ready=null;
 async function build(){
   const mine=++seq,s=selection(),n=s.units.length+s.records.length+s.ai.length;
-  $('#shareOk').checked=false;payloadText='';link={href:'',long:false};gate();
+  $('#shareOk').checked=false;ready=null;gate();
   $('#sharePreview').value=n?describe(s):'';
   if(!n){$('#shareSize').textContent='共有するものを選んでください。';return}
   // 名称は共有先で補われるため、記録の中の空の項目だけをそろえる
@@ -226,35 +281,40 @@ async function build(){
   const ai=s.ai.map(ShareCore.answer);
   if(ai.includes(null)){$('#shareSize').textContent='共有できない形式のAIの回答が含まれています（長すぎる可能性があります）。';return}
   const L=ShareCore.LIMITS,payload={app:'hph-share',format:1,member:shareMember,units,records,ai};
-  if(units.length>L.units||records.length>L.records||ai.length>L.ai||ShareCore.bytes(payload)>L.payloadBytes){$('#shareSize').textContent=`一度に送るには多すぎます（事業所${L.units}件、記録${L.records}件、AIの回答${L.ai}件まで）。選ぶ数を減らしてください。`;return}
-  const data=await encode(payload);
+  // 中継は、圧縮した内容を投稿にする。投稿の大きさの上限があるため、元の大きさにも余裕を持たせる
+  if(units.length>L.units||records.length>L.records||ai.length>L.ai||ShareCore.bytes(payload)>Math.min(L.payloadBytes,180000)){$('#shareSize').textContent=`一度に送るには多すぎます（事業所${L.units}件、記録${L.records}件、AIの回答${L.ai}件まで）。選ぶ数を減らしてください。`;return}
+  // 中継の投稿の大きさに収まるか、圧縮した大きさで確かめる
+  const packed=await encode(payload);
   if(mine!==seq)return;
-  const title=`[共有] ${shareMember} 事業所${units.length}・記録${records.length}・AI回答${s.ai.length}`;
-  const head='HPH自己評価の共有データです。下の内容は変えずに投稿してください。\n\n';
-  const body=head+'```\n'+data+'\n```\n';
-  if(body.length>BODYMAX){$('#shareSize').textContent='一度に送るには大きすぎます。選ぶ数を減らしてください。';return}
-  const url=b=>`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(b)}`;
-  payloadText=body;
-  link=url(body).length<=URLMAX?{href:url(body),long:false}:{href:url('（この行を消して、コピーした共有データを貼り付けてください）'),long:true};
-  $('#shareSize').textContent=link.long?'データが大きいため、①コピー → ②投稿画面を開いて本文に貼り付け、の順で送ります。':'投稿画面を開くと、本文は入力済みです。';
+  if(packed.length>55000){$('#shareSize').textContent='一度に送るには大きすぎます。選ぶ数を減らしてください。';return}
+  ready={payload,keys:[...s.units.map(u=>key('units',u.id)),...s.records.map(x=>key('records',x.id)),...s.ai.map(a=>key('ai',a.id))]};
+  $('#shareSize').textContent=RELAY?'':'送信は準備中です。今は送れません。';
   gate()
 }
-function gate(){
-  const ready=$('#shareOk').checked&&!!link.href,a=$('#shareLink');
-  $('#shareCopy').hidden=!link.long;$('#shareCopy').disabled=!ready;
-  if(ready){a.href=link.href;a.removeAttribute('aria-disabled')}else{a.removeAttribute('href');a.setAttribute('aria-disabled','true')}
-}
+function gate(){$('#shareSend').disabled=!($('#shareOk').checked&&ready&&RELAY)}
 $('#shareOk').onchange=gate;
-$('#shareCopy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(payloadText);$('#shareMsg').textContent='コピーしました。投稿画面の本文に貼り付けてください。'}
-  catch(e){const t=$('#shareRaw');t.hidden=false;t.value=payloadText;t.select();$('#shareMsg').textContent='自動でコピーできません。下の欄の文字をすべてコピーしてください。'}
+$('#shareSend').onclick=async()=>{
+  if(!ready||!$('#shareOk').checked||!RELAY)return;
+  const o={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),at:new Date().toISOString(),payload:ready.payload,keys:ready.keys};
+  if(!writeOutbox([...readOutbox(),o])){$('#shareMsg').textContent='端末の保存容量が足りないため、送れません。';return}
+  ready=null;$('#shareOk').checked=false;gate();
+  $('#shareMsg').textContent='送っています…';
+  let r=await flush();
+  if(!(o.id in r.results))r=await flush(); // 別の送信の途中だったときは、もう一度
+  const left=readOutbox().some(v=>v.id===o.id),res=r.results[o.id];
+  $('#shareMsg').textContent=res==='ok'?'送りました。数分で共有データに反映されます。'
+    :res==='format'?'送れませんでした（大きすぎるか、受け付けられない形です）。選ぶ数を減らして、もう一度送ってください。'
+    :!left?'送りました。数分で共有データに反映されます。'
+    :r.last==='limit'?'いま送信が混み合っています。この端末に残し、後で自動でもう一度送ります。'
+    :'送れませんでした（ネットにつながっていない可能性があります）。この端末に残し、つながったときに自動でもう一度送ります。';
+  drawShare();waitNote()
 };
-$('#shareLink').addEventListener('click',()=>{if($('#shareLink').href)$('#shareMsg').textContent='GitHubで「Create」（投稿）を押してください。数分後に「反映を確認する」を押します。反映されるまで未共有のままです。同じものを続けて投稿する必要はありません。'});
-$('#shareCheck').onclick=async()=>{$('#shareMsg').textContent='確認しています…';const ok=await pull([shareMember]);drawShare();$('#shareMsg').textContent=ok?'確認しました。反映されたものは一覧から消えます。残っている場合は、数分待つか、投稿へのコメントを確認してください。':'共有データを読み込めませんでした。'};
 $('#closeShare').onclick=()=>{if(shareBack==='hist'){showScreen('hist');drawHist()}else{showScreen('form');render()}window.scrollTo(0,0)};
 $('#openShare').onclick=()=>open(null,'form');
 $('#goShare').onclick=()=>open(st.savedId,'form');
 $('#syncBtn').onclick=()=>{info('確認しています…');pull()};
+addEventListener('online',()=>flush().then(waitNote));
 count();
-if(roster)pull();
+if(roster)pull().then(()=>{if(navigator.onLine&&readOutbox().length)flush()});
+else if(navigator.onLine&&readOutbox().length)flush();
 })();

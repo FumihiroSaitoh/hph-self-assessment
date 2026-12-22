@@ -1,8 +1,8 @@
 // アプリ版のオフライン対応。VERSION は roster.js の APP_VERSION と同じにする。
-const VERSION='2.9.1';
+const VERSION='2.10.0-beta.1';
 const PREFIX='hph-app-',CACHE=PREFIX+VERSION;
 // members.json はここに入れない（常に最新を取得し、取得できないときは画面側が前回の名簿を使う）
-const FILES=['./','index.html','roster.js','indicators.js','share-core.js','share.js','feedback-config.js','feedback.js','pwa.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
+const FILES=['./','index.html','roster.js','indicators.js','share-core.js','relay-config.js','share.js','feedback-config.js','feedback.js','pwa.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
 const URLS=new Set(FILES.map(f=>new URL(f,self.location).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 // このアプリの古いキャッシュだけを消す（同じドメインの他のページのものは消さない）
