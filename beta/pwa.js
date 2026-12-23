@@ -14,9 +14,18 @@
   let asked=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(asked){asked=false;location.reload()}});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
-    const offer=w=>{$('#update').hidden=false;$('#updateBtn').onclick=()=>{if(save()===false){$('#msg').textContent='入力中の内容を保存できないため、更新を止めました。画面の案内を確認してください。';return}asked=true;w.postMessage('update')}};
-    if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
-    reg.addEventListener('updatefound',()=>{const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
+    // この画面を受け持っているのが、このアプリ自身の版のときだけ「新しい版があります」を出す
+    // （同じサイトの別の場所のアプリ（本番と試験版など）が受け持っているときは出さない）
+    const mine=()=>{const c=navigator.serviceWorker.controller;return!!c&&c.scriptURL===new URL('sw.js',location.href).href};
+    const offer=w=>{$('#update').hidden=false;$('#updateBtn').onclick=()=>{
+      if(save()===false){$('#msg').textContent='入力中の内容を保存できないため、更新を止めました。画面の案内を確認してください。';return}
+      asked=true;
+      if(w.state==='activated'||w.state==='redundant'){location.reload();return} // すでに切り替わっている
+      w.postMessage('update');
+      setTimeout(()=>{if(asked)location.reload()},4000) // 切り替えの知らせが来ない端末でも、開き直す
+    }};
+    if(reg.waiting&&mine())offer(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&mine())offer(w)})});
     navigator.serviceWorker.ready.then(()=>$('#offlineState').textContent='この端末は、オフラインでも画面を開ける状態です。');
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
   }).catch(()=>$('#offlineState').textContent='オフラインの準備ができませんでした。ネットにつないで開き直してください。');
