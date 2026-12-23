@@ -481,7 +481,7 @@ function card(){
   const t=resumeTarget();
   $('#begin').textContent=!t?'評価の入力へ進む ↓':st.pristine&&st.base?`前回の内容を確認する（${t.name}から）`:`続きから（${t.name}）`;
   const old=hasInput()&&!recorded()&&!!st.f.date&&st.f.date<today();
-  $('#oldDate').hidden=!old;if(old)$('#oldDate').firstChild.textContent=`評価日は ${st.f.date} になっています。資料の評価日と同じなら、このままで大丈夫です（ボタンは押しません）。`;
+  $('#oldDate').hidden=!old;if(old)$('#oldDate').firstChild.textContent=`評価日が ${st.f.date}（今日ではない日）になっています。この日付で評価するなら、このままで大丈夫です。今日の日付にするときだけ、ボタンを押します。`;
   barText()
 }
 $('#changeTarget').onclick=()=>{pickOpen=true;card();$('#sid').focus()};
@@ -563,7 +563,7 @@ function show(i){cur=i;document.querySelectorAll('#main section').forEach((s,j)=
 function progress(){
   const done=items.filter(i=>st.r[i.id]).length,un=items.filter(i=>st.r[i.id]&&st.c[i.id]).length;
   const ok=done-un,left=items.length-done,memo=Object.keys(st.cn).length;
-  $('#prog').textContent=`${st.base||un?'確認済み':'入力済み'} ${ok} / ${items.length}`+(un?`・前回のまま ${un}`:'')+(left?`・未回答 ${left}`:'')+(memo?`・未確認の備考 ${memo}`:'');
+  $('#prog').textContent=`${st.base||un?'確認済み':'回答'} ${ok} / ${items.length}`+(un?`・前回のまま ${un}`:'')+(left?`・未回答 ${left}`:'')+(memo?`・未確認の備考 ${memo}`:'');
   [...$('#tabs').children].forEach((b,j)=>{const a=items.filter(i=>i.ci===j),n=a.filter(i=>st.r[i.id]&&!st.c[i.id]).length,u=a.filter(i=>st.r[i.id]&&st.c[i.id]).length;
     b.textContent=`基準${j+1}\n${n}/${a.length}${n===a.length?' ✓':''}`;b.style.whiteSpace='pre';b.setAttribute('aria-label',`基準${j+1}：確認済み ${n} / ${a.length}`+(u?`、未確認 ${u}`:''))});
   DATA.forEach((c,ci)=>{const e=document.getElementById('rest'+ci);if(!e)return;const a=items.filter(i=>i.ci===ci),none=a.filter(i=>!st.r[i.id]).length,u=a.filter(i=>st.r[i.id]&&st.c[i.id]).length,m=c.subs.filter(x=>st.cn[x.id]).length;
