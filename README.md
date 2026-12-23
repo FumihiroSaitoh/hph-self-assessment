@@ -47,9 +47,10 @@ International Network of Health Promoting Hospitals and Health Services. Self-As
 ## データの共有（2.3.0）
 共有した内容は**すべて公開**されます。個人情報は入力しないでください。
 
-仕組み：アプリの「共有する」→ GitHubの投稿（Issues）→ 自動処理（`.github/workflows/share.yml`、`tools/`）→ `data` ブランチの `shared/` に保存 → 各端末のアプリが読み込みます。
+仕組み（2.10から）：アプリの「共有する」→ 中継（`relay-share/Code.gs`。設定は `relay-share/SETUP.md`、URLは `relay-config.js`）→ GitHubの投稿（Issues）→ 自動処理（`.github/workflows/share.yml`、`tools/`）→ `data` ブランチの `shared/` に保存 → 各端末のアプリが読み込みます。
 
-- 利用者：送るときはGitHubアカウントが必要です。読み込みには不要です。
+- 利用者：アカウントは要りません。中継の投稿者は鍵の持ち主（管理者）になるため、承認なしで反映します。送れなかった分は端末に「送信待ち」として残し、自動で送り直します。
+- 試験版：`bash tools/make-beta.sh 中継のURL` で `beta/` を作ります。端末の保存場所と共有データ（題名が「[試験]」の投稿は `data-test` ブランチ）を本番と分けます。
 - 記録とAIの回答は追加だけで、同じIDの内容は書き換えません。同じ組織の同じ名前の事業所は、先に反映された方にまとめます。
 
 ### 管理者の操作

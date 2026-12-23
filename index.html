@@ -114,34 +114,8 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <p id="oldDate" class="warn small hbar" hidden><span></span> <button id="useToday" type="button">今日の日付にする</button></p>
 <div id="banner" hidden><span id="bannerText"></span> <button id="carry" type="button">前回値を引き継ぐ</button></div>
 <div class="act hbar"><button id="begin" type="button" class="primary">評価の入力へ進む ↓</button></div>
-<details id="stepsBox" class="small hbar"><summary><b>使い方の流れ</b></summary><ol class="steps small" aria-label="使い方の流れ"><li>下で<b>対象</b>を選びます。</li><li><b>全86項目</b>を評価します。途中でやめても、入力はこの端末に自動で残ります。</li><li><b>2回目以降</b>は、変わった項目だけを直して「保存へ」を押します。「残りも確定して記録」を選ぶと、残りを前回と同じとして確定できます。確定した内容は、保存の前に一覧で確認できます。</li><li><b>「この評価を記録として保存」</b>を押します。</li><li>他の端末でも使うときは、<b>共有（公開されます）</b>かバックアップをします。</li></ol></details>
-<div class="act hbar"><button id="commit" type="button">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・グラフ</button></div>
+<details id="stepsBox" class="small hbar"><summary><b>使い方の流れ</b></summary><ol class="steps small" aria-label="使い方の流れ"><li>下で<b>対象</b>を選びます。</li><li><b>全86項目</b>を評価します。途中でやめても、入力はこの端末に自動で残ります。</li><li><b>2回目以降</b>は、変わった項目だけを直して「保存へ」を押します。「残りも確定して記録」を選ぶと、残りを前回と同じとして確定できます。確定した内容は、保存の前に一覧で確認できます。</li><li>ページの下の<b>「この評価を記録として保存」</b>を押します。</li><li>他の端末でも使うときは、ページの下の<b>「共有する」（ネットで公開）</b>かバックアップをします。</li></ol></details>
 <p id="state" class="small" role="status"></p>
-<div id="after" class="act hbar" hidden><button id="goShare" type="button">この記録を共有する（ネットで公開）</button><button id="goAi" type="button">この記録をAIで分析する</button><button id="goNext" type="button">次の評価を始める</button></div>
-<p class="small hbar"><b>共有・別の端末で使う・ご意見</b></p>
-<div class="act hbar"><button id="syncBtn" type="button">共有データを読み込む</button><button id="openShare" type="button">共有する</button><button id="openFb" type="button">ご意見・ご要望</button></div>
-<p id="syncInfo" class="small hbar" role="status"></p>
-<details id="guide" class="small hbar"><summary><b>使い方：-00の組織に事業所を追加する手順（組織の管理者向け）</b></summary>
-<p>-00は、法人・グループ全体を表す番号です。事業所を追加すると、他の端末でも選んで評価できるようになります。<b>追加する事業所名は公開されます。</b>共有した事業所を削除する手順はないため、試しの架空の名前は送らないでください。</p>
-<p><b>始める前に</b></p>
-<ul><li>インターネットに接続します。</li><li>送るには、GitHubの無料アカウントが必要です（読み込むだけなら不要）。</li><li>事業所を追加して公開してよいことを、組織内で確認します。</li><li>「新しい版があります」と表示されたら「更新する」を押します。</li></ul>
-<h4>画面1　最初の画面：組織を選ぶ</h4>
-<ol><li>「評価単位」は「事業所」のままにします。</li><li>「名簿の絞り込み」に、法人名の一部か会員番号を入れます。</li><li>「法人・事業所」の欄を押し、末尾が<b>-00</b>の自分の組織を選びます。「└」で始まる行は、追加済みの事業所です。同じ名前があれば、追加せずにそれを選びます。</li><li>選ぶと、欄の下に「この組織の事業所を登録・管理する」が出ます。<b>出ない場合は、-00以外を選んでいます。</b>一覧に-00がない組織には追加できません。名簿の管理者に相談してください。</li></ol>
-<h4>画面2　同じ画面：事業所を登録する</h4>
-<ol><li>「この組織の事業所を登録・管理する」を押して開きます。</li><li>「事業所名」の欄に、正式な名称を入れます（80文字まで。個人の氏名は入れません）。</li><li>「新しく登録する」を押します。</li><li>「「（事業所名）」を登録して選びました。」と表示され、「法人・事業所」の欄がその事業所になります。入力欄の下の方にあるボタンは「共有する（未共有○件）」に変わります。</li></ol>
-<p>この時点では、この端末にだけ登録されています。名前を間違えた場合は、送る前に「選択中の誤登録を削除」を押して、登録し直します。</p>
-<h4>画面3　「共有する」の画面：送る内容を確認する</h4>
-<ol><li>最初の画面の「共有・別の端末で使う・ご意見」にある「共有する（未共有○件）」を押します。</li><li>「組織」の欄で、自分の組織を選びます。</li><li>「事業所の登録・変更：（事業所名）」にチェックを付けます。最初はチェックが付いていません。事業所だけを送る場合、記録にはチェックを付けません。</li><li>「公開される内容」を最後まで読みます。</li><li>「すべて公開されることを理解し、個人情報がないことを確認しました」にチェックを付けます。</li><li>「GitHubの投稿画面を開く」を押します。</li></ol>
-<p>「① 共有データをコピー」が表示された場合は、先にそれを押し、投稿画面の本文にある案内の行を消して貼り付けます。</p>
-<h4>画面4　GitHubの画面：投稿する</h4>
-<ol><li>ログインの画面が出たら、自分のGitHubアカウントでログインします。</li><li>題名が「[共有]」で始まり、本文に「HPH-SHARE-1」で始まる長い文字があることを確認します。<b>本文は変えないでください。</b>空の場合は投稿せず、アプリに戻って「GitHubの投稿画面を開く」をもう一度押します。</li><li>「Create」（投稿するボタン）を押します。押すまで送られません。押した時点で、投稿は公開されます。</li></ol>
-<h4>画面5　GitHubの投稿の画面：結果を見る</h4>
-<ol><li>数分待って、投稿を開き直します。</li><li>「反映済み」：完了です。投稿は自動で閉じます。</li><li>「承認待ち」：管理者の承認を待ちます。</li><li>「要確認」：コメントに書かれた理由を確認します。</li><li>何も付かない場合は、同じ内容を続けて投稿せず、管理者に連絡します。</li></ol>
-<h4>画面6　アプリに戻る：反映を確認する</h4>
-<ol><li>アプリ（元の画面）に戻ります。</li><li>「共有する」の画面で「反映を確認する」を押します。反映されると一覧から消えます。画面が最初に戻っていた場合は、「共有データを読み込む」を押します。</li><li>「← 戻る」を押し、「法人・事業所」の欄に「└（事業所名）」があることを確認します。</li></ol>
-<h4>画面7　別の端末で使う</h4>
-<ol><li>アプリを開き、「共有データを読み込む」を押します。</li><li>「法人・事業所」の欄で「└（事業所名）」を選びます。GitHubのログインは要りません。</li><li>評価を入力し、「この評価を記録として保存」を押し、確認の画面で「この端末に記録する」を押します。</li><li>他の端末にも反映するには、「この記録を共有する」を押し、送る記録にチェックが付いていることを確認して、画面3の4以降と同じように送ります。</li></ol>
-</details>
 </div>
 </header>
 <nav><div id="tabs"></div></nav>
@@ -170,17 +144,16 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <main id="share" hidden>
 <button id="closeShare" type="button">← 戻る</button>
 <h2>共有する</h2>
-<p class="note"><b>送った内容は、すべてインターネットで公開されます。</b>誰でも読めます。後で削除しても、コピーや変更の履歴が残ることがあります。投稿した人のGitHubアカウント名も表示されるため、個人評価は本人のものと分かる可能性があります。</p>
-<p class="small">送るにはGitHubの無料アカウントでのログインが必要です。読み込みには必要ありません。管理者が登録したアカウントの投稿は自動で反映し、それ以外は管理者の承認後に反映します。組織の評価を公開してよいことを、組織内で了承を得てから送ってください。以前からの記録は、試験用の入力でないことを確かめてから選んでください。</p>
+<p class="note"><b>送った内容は、すべてインターネットで公開されます。</b>誰でも読めます。後で削除しても、コピーや変更の履歴が残ることがあります。</p>
+<p class="small">アカウントやログインは要りません。送った内容は、数分で共有データに反映され、他の端末でも読み込めます。組織の評価を公開してよいことを、組織内で了承を得てから送ってください。以前からの記録は、試験用の入力でないことを確かめてから選んでください。</p>
+<p id="shareWait" class="warn small" role="status" hidden></p>
 <label class="f">組織<select id="shareMember"></select></label>
 <div id="shareList"></div>
 <label class="f">公開される内容（すべて読んで確認してください）<textarea id="sharePreview" rows="12" readonly></textarea></label>
 <p class="small">直したい場合は、送らずに記録を直して保存し直してください。</p>
 <label class="chk"><input type="checkbox" id="shareOk">すべて公開されることを理解し、個人情報がないことを確認しました</label>
 <p id="shareSize" class="small"></p>
-<div class="act"><button id="shareCopy" type="button" hidden>① 共有データをコピー</button><a id="shareLink" class="btn" target="_blank" rel="noopener noreferrer">GitHubの投稿画面を開く ↗</a></div>
-<textarea id="shareRaw" rows="4" readonly hidden></textarea>
-<div class="act"><button id="shareCheck" type="button">反映を確認する</button></div>
+<div class="act"><button id="shareSend" type="button" class="primary">送信する（ネットで公開）</button></div>
 <p id="shareMsg" role="status" class="warn small"></p>
 </main>
 <main id="fb" hidden>
@@ -198,7 +171,6 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div class="act"><button id="fbSend" type="button">無記名で送信する</button></div>
 <p id="fbMsg" role="status" class="warn small"></p>
 <div class="act"><button id="fbSave" type="button">テキストファイルに書き出す</button><button id="fbCopy" type="button">内容をコピー</button><button id="fbClear" type="button">書いた内容を消す</button></div>
-<p class="small" id="fbListBox"><a id="fbList" target="_blank" rel="noopener noreferrer">これまでに届いた意見を見る ↗</a></p>
 </main>
 <main id="ai" hidden>
 <button id="closeAi" type="button">← 履歴に戻る</button>
@@ -223,7 +195,30 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div id="printHead" class="printOnly"></div>
 <main id="main"></main>
 <footer>
-<div class="act" id="footAct"><button id="commit2" type="button" class="primary">この評価を記録として保存</button><button id="openFb2" type="button">ご意見・ご要望</button><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button></div>
+<div class="act" id="footAct"><button id="commit" type="button" class="primary">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・グラフ</button><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button></div>
+<div id="footOps">
+<div id="after" class="act hbar" hidden><button id="goShare" type="button">この記録を共有する（ネットで公開）</button><button id="goAi" type="button">この記録をAIで分析する</button><button id="goNext" type="button">次の評価を始める</button></div>
+<p class="small hbar"><b>共有・別の端末で使う・ご意見</b></p>
+<div class="act hbar"><button id="syncBtn" type="button">共有データを読み込む</button><button id="openShare" type="button">共有する</button><button id="openFb" type="button">ご意見・ご要望</button></div>
+<p id="syncInfo" class="small hbar" role="status"></p>
+<details id="guide" class="small hbar"><summary><b>使い方：-00の組織に事業所を追加する手順（組織の管理者向け）</b></summary>
+<p>-00は、法人・グループ全体を表す番号です。事業所を追加すると、他の端末でも選んで評価できるようになります。<b>追加する事業所名は公開されます。</b>共有した事業所を削除する手順はないため、試しの架空の名前は送らないでください。</p>
+<p><b>始める前に</b></p>
+<ul><li>インターネットに接続します。アカウントやログインは要りません。</li><li>事業所を追加して公開してよいことを、組織内で確認します。</li><li>「新しい版があります」と表示されたら「更新する」を押します。</li></ul>
+<h4>手順1　ページの上：組織を選ぶ</h4>
+<ol><li>「評価単位」は「事業所」のままにします。</li><li>「名簿の絞り込み」に、法人名の一部か会員番号を入れます。</li><li>「法人・事業所」の欄を押し、末尾が<b>-00</b>の自分の組織を選びます。「└」で始まる行は、追加済みの事業所です。同じ名前があれば、追加せずにそれを選びます。</li><li>選ぶと、欄の下に「この組織の事業所を登録・管理する」が出ます。<b>出ない場合は、-00以外を選んでいます。</b>一覧に-00がない組織には追加できません。名簿の管理者に相談してください。</li></ol>
+<h4>手順2　同じ場所：事業所を登録する</h4>
+<ol><li>「この組織の事業所を登録・管理する」を押して開きます。</li><li>「事業所名」の欄に、正式な名称を入れます（80文字まで。個人の氏名は入れません）。</li><li>「新しく登録する」を押します。</li><li>「「（事業所名）」を登録して選びました。」と表示され、「法人・事業所」の欄がその事業所になります。ページの下の「共有する」が「共有する（未共有○件）」に変わります。</li></ol>
+<p>この時点では、この端末にだけ登録されています。名前を間違えた場合は、送る前に「選択中の誤登録を削除」を押して、登録し直します。</p>
+<h4>手順3　「共有する」の画面：確認して送る</h4>
+<ol><li>ページの下の「共有する（未共有○件）」を押します。</li><li>「組織」の欄で、自分の組織を選びます。</li><li>「事業所の登録・変更：（事業所名）」にチェックを付けます。最初はチェックが付いていません。事業所だけを送る場合、記録にはチェックを付けません。</li><li>「公開される内容」を最後まで読みます。</li><li>「すべて公開されることを理解し、個人情報がないことを確認しました」にチェックを付けます。</li><li>「送信する（ネットで公開）」を押します。「送りました」と出れば完了です。</li></ol>
+<p>ネットにつながらないなどで送れなかったときは、この端末に残し、つながったときに自動でもう一度送ります。</p>
+<h4>手順4　数分後：反映を確かめる</h4>
+<ol><li>数分待ってから、ページの下の「共有データを読み込む」を押します。</li><li>「法人・事業所」の欄に「└（事業所名）」があることを確認します。</li><li>しばらくたっても出ない場合は、同じものを続けて送らず、ご意見・ご要望から管理者に知らせてください。</li></ol>
+<h4>手順5　別の端末で使う</h4>
+<ol><li>アプリを開きます。共有データは開いたときに自動で読み込みます。</li><li>「法人・事業所」の欄で「└（事業所名）」を選びます。</li><li>評価を入力し、ページの下の「この評価を記録として保存」を押し、確認の画面で「この端末に記録する」を押します。</li><li>他の端末にも反映するには、「この記録を共有する」を押し、送る記録にチェックが付いていることを確認して、手順3の4以降と同じように送ります。</li></ol>
+</details>
+</div>
 <details id="footMore" class="small hbar"><summary>その他（全体の入れ直し・リセット）</summary><div class="act"><button id="refillAll" type="button">前回値を全体に入れ直す</button><button id="reset" type="button">評価全体をリセット</button></div></details>
 <p id="msg" role="status" class="small"></p>
 <div id="appBox" class="small hbar">
@@ -812,7 +807,6 @@ $('#commit').onclick=()=>{
    st.saved=snapshot();st.savedId=id;st.pristine=false;save();if(all){const y=scrollY;render();window.scrollTo(0,y)}status();window.Share?.count();say((all?`残りの点 ${restR.length}件とメモ ${restN.length}件を、前回と同じにしました。`:'')+'このスマホに記録しました。他の端末にはまだありません。他の端末でも使うには「この記録を共有する」を押してください（共有すると、ネット上で誰でも見られます）。')
   })
 };
-$('#commit2').onclick=()=>$('#commit').click();
 $('#loadOther').onclick=()=>location.reload();
 $('#keepMine').onclick=async()=>{if(!await ask('別の画面で変えた入力中の内容は、この画面の内容で置き換わります。保存済みの記録は消えません。','上書きする'))return;seeDraft();draftConflict=false;$('#conflict').hidden=true;save();status()};
 $('#saveMine').onclick=()=>download(`HPH自己評価_この画面の入力_${today()}.csv`,csvText([st]),'text/csv','#msg');
@@ -849,7 +843,7 @@ if(history.state?.d){skipPop++;history.go(-history.state.d)}
 function showScreen(n){
   track(n);
   const form=n==='form';
-  for(const e of [$('#form'),document.querySelector('nav'),$('#main'),$('#footAct'),$('#msg')])e.hidden=!form;
+  for(const e of [$('#form'),document.querySelector('nav'),$('#main'),$('#footAct'),$('#footOps'),$('#msg')])e.hidden=!form;
   $('#hist').hidden=n!=='hist';$('#ai').hidden=n!=='ai';$('#share').hidden=n!=='share';$('#fb').hidden=n!=='fb';
   $('#footMore').hidden=!form;
   requestAnimationFrame(()=>{barState();if(form)document.querySelectorAll('#main section:not([hidden]) textarea.memo').forEach(t=>t.fit())})
@@ -879,7 +873,7 @@ function drawHist(){
    del.onclick=async()=>{
      if(!await ask(`${x.f.date}の記録を削除します${n?`（保存したAIの回答${n}件も削除します）`:''}。元に戻せません。よろしいですか？`,'削除する'))return;
      const now=readHist(),a=readAi();if(now&&a&&writeHist(now.filter(y=>y.id!==x.id))){writeKey(AKEY,a.filter(y=>y.recordId!==x.id));putWork(x.id,null);drawHist()}else $('#hmsg').textContent='削除できませんでした。'};
-   $('#records').append(el('div',{className:'card'},el('div',{textContent:recName(x)}),el('div',{className:'prev',textContent:window.Share?.isRecordClash(x.id)?'同じ番号で内容が違う記録が共有されています（この端末の記録は変えず、送信の対象外です。管理者に連絡してください）':window.Share?.isRecordShared(x.id)?'共有済み':'未共有（この端末だけ）'}),el('div',{className:'prev',textContent:`回答 ${Object.keys(x.r).length}/${items.length}　前回値のまま ${Object.keys(x.c).length}`}),el('div',{className:'act'},ai,csv,...window.Share?.isRecordClash(x.id)?[del]:window.Share?.isRecordShared(x.id)?[]:[el('button',{type:'button',textContent:'共有する',onclick:()=>open_(x.id)}),del])))
+   $('#records').append(el('div',{className:'card'},el('div',{textContent:recName(x)}),el('div',{className:'prev',textContent:window.Share?.isRecordClash(x.id)?'同じ番号で内容が違う記録が共有されています（この端末の記録は変えず、送信の対象外です。管理者に連絡してください）':window.Share?.isRecordShared(x.id)?'共有済み':window.Share?.recordSending(x.id)==='sent'?'送信済み（数分で共有データに反映）':window.Share?.recordSending(x.id)==='waiting'?'送信待ち（ネットにつながったときに送ります）':'未共有（この端末だけ）'}),el('div',{className:'prev',textContent:`回答 ${Object.keys(x.r).length}/${items.length}　前回値のまま ${Object.keys(x.c).length}`}),el('div',{className:'act'},ai,csv,...window.Share?.isRecordClash(x.id)?[del]:window.Share?.isRecordShared(x.id)||window.Share?.recordSending(x.id)?[]:[el('button',{type:'button',textContent:'共有する',onclick:()=>open_(x.id)}),del])))
   });
   const cmp=list.slice();
   if(unsaved()&&!st.pristine&&skey(st.f)===selKey)cmp.push({...st,id:'',savedAt:''});
@@ -1206,6 +1200,7 @@ render();
 if(!canStore||draftBroken)save();
 loadRoster();
 </script>
+<script src="relay-config.js"></script>
 <script src="share.js"></script>
 <script src="feedback-config.js"></script>
 <script src="feedback.js"></script>

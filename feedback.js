@@ -2,7 +2,6 @@
 (()=>{
 // 中継のウェブアプリのURL。空の間は送信できず、テキストの書き出しとコピーだけになる。
 const RELAY=window.HPH_FEEDBACK_RELAY||'';
-const LIST='https://github.com/FumihiroSaitoh/hph-feedback/tree/main/feedback';
 const DKEY='hph2020-v2-feedback';
 const say=t=>$('#fbMsg').textContent=t;
 let from='form',id='',sending=false;
@@ -22,9 +21,9 @@ function store(){try{localStorage.setItem(DKEY,JSON.stringify({id,kind:$('#fbKin
 function changed(){id=newId();$('#fbOk').checked=false;say('');store();build()}
 try{const d=JSON.parse(localStorage.getItem(DKEY));if(d&&typeof d.text==='string'){$('#fbText').value=d.text;$('#fbEnv').checked=!!d.env;if(typeof d.id==='string')id=d.id;if([...$('#fbKind').options].some(o=>o.value===d.kind))$('#fbKind').value=d.kind}}catch(e){}
 if(!id)id=newId();
-$('#fbNotReady').hidden=!!RELAY;$('#fbSend').hidden=!RELAY;$('#fbList').href=LIST;$('#fbListBox').hidden=!RELAY;
+$('#fbNotReady').hidden=!!RELAY;$('#fbSend').hidden=!RELAY;
 function open(){from=!$('#hist').hidden?'hist':'form';showScreen('fb');$('#fbOk').checked=false;say('');build();window.scrollTo(0,0)}
-$('#openFb').onclick=$('#openFb2').onclick=open;
+$('#openFb').onclick=open;
 $('#closeFb').onclick=()=>{showScreen(from);if(from==='form')render();else drawHist();window.scrollTo(0,0)};
 $('#fbText').oninput=$('#fbKind').onchange=$('#fbEnv').onchange=changed;
 $('#fbOk').onchange=gate;
