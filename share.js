@@ -237,7 +237,11 @@ function drawShare(){
     c.onchange=()=>{c.checked?picks.add(key(t,v.id)):picks.delete(key(t,v.id));build()};
     box.append(el('label',{className:'chk'},c,el('span',{textContent:text[t](v)})))
   }
-  if(!ms.length)box.append(el('p',{textContent:'未共有のデータはありません。'}));
+  if(!ms.length){
+    // 送るものがないとき、何をすればよいかを示す
+    const unsaved=typeof hasInput==='function'&&hasInput()&&!recorded();
+    box.append(el('p',{className:unsaved?'warn':'',textContent:unsaved?'まだ記録として保存していない評価があります。先に、ページの下の「この評価を記録として保存」を押してから、共有してください。':readOutbox().length?'送るものは、送信待ちのものだけです。ネットにつながったときに自動で送ります。':'送るものは残っていません。送った記録は、数分で共有データに反映されます。この画面は閉じて大丈夫です。'}))
+  }
   build()
 }
 // 選んだものに、必要な事業所と記録を加える
@@ -273,7 +277,7 @@ async function build(){
   const mine=++seq,s=selection(),n=s.units.length+s.records.length+s.ai.length;
   $('#shareOk').checked=false;ready=null;gate();
   $('#sharePreview').value=n?describe(s):'';
-  if(!n){$('#shareSize').textContent='共有するものを選んでください。';return}
+  if(!n){$('#shareSize').textContent=$('#shareList input')?'共有するものを選んでください。':'';return}
   // 名称は共有先で補われるため、記録の中の空の項目だけをそろえる
   const records=s.records.map(x=>ShareCore.record({...x,f:{...x.f,lname:unitName(x.f)}}));
   const units=s.units.map(ShareCore.unit);
