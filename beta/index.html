@@ -79,13 +79,15 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div id="update" class="note hbar" role="status" hidden>新しい版があります。入力中の内容を残して更新します。<button id="updateBtn" type="button">更新する</button></div>
 <p id="rosterInfo" class="small" role="status">名簿を読み込んでいます…</p>
 <p id="brokenNote" class="warn small hbar" role="status" hidden></p>
-<p class="small" id="intro"><b>このツールでできること：</b>86の質問に、1〜10の点で答えて、事業所の取り組みを振り返ります。入力は自動で残ります。「該当なし」は、自分の事業所に関係ない質問のときに選びます。</p>
-<p class="note" id="pubNote"><b>個人情報は入力しないでください。</b>「共有する」で送った内容は、記述欄やAIの回答も含めてすべてインターネットで公開されます。患者・利用者・職員などの氏名や、個人が分かる出来事は書かないでください。</p>
+<p class="small" id="intro"><b>このツールでできること：</b>86の質問に、1〜10の点で答えて、事業所の取り組みを振り返ります。入力中の内容は自動で残り、最後に「この評価を記録として保存」を押すと記録になります。「該当なし」は、自分の事業所に関係ない質問のときに選びます。</p>
+<p class="note" id="pubNote"><b>個人情報は入力しないでください。</b>「共有する」で送った内容は、備考と考察の欄やAIの回答も含めてすべてインターネットで公開されます。患者・利用者・職員などの氏名や、個人が分かる出来事は書かないでください。</p>
+<details id="stepsBox" class="small hbar"><summary><b>使い方の流れ</b></summary><ol class="steps small" aria-label="使い方の流れ"><li>すぐ下の欄で、<b>対象</b>（評価する法人・病院・事業所）を選びます。</li><li><b>全86項目</b>を評価します。途中でやめても、入力中の内容はこの端末に自動で残ります（ただし、まだ記録にはなっていません）。</li><li><b>2回目以降</b>は、変わった項目だけを直して「保存へ」を押します。「残りは前回と同じにして記録」を選ぶと、残りを前回と同じとして確定できます。確定した内容は、保存の前に一覧で確認できます。</li><li>ページの下の<b>「この評価を記録として保存」</b>を押します。<b>押すまでは記録になりません。</b></li><li>他の端末でも使うときは、ページの下の<b>「共有する」（ネットで公開）</b>かバックアップをします。</li></ol></details>
 <div id="card" class="hbar" hidden><div class="small">この対象の評価</div><div id="cardName"></div><div id="cardInfo" class="small"></div><div class="act"><button id="changeTarget" type="button">対象・評価日などを変更</button></div></div>
 <div id="pick">
-<label class="f">評価単位<select id="unit"><option>事業所</option><option>個人</option></select></label>
-<label class="f">名簿の絞り込み（法人名・事業所名・会員番号）<input id="sfilter" type="search"></label>
+<label class="f">評価単位（通常は「事業所」のままにします）<select id="unit"><option>事業所</option><option>個人</option></select></label>
+<label class="f">名簿の絞り込み（会員番号を入れると確実です。法人名・病院名・事業所名でも探せます）<input id="sfilter" type="search"></label>
 <label class="f"><span id="sidLabel">法人・事業所</span><select id="sid"></select></label>
+<p class="small" id="sidHelp">病院・事業所ごとに評価するときは、病院名・事業所名のある行を選びます。「【法人全体】」は、法人・グループ全体を評価するときだけ選びます。</p>
 <details class="small hbar" id="stoppedBox"><summary>表示の設定（利用停止中の対象）</summary><label class="chk"><input type="checkbox" id="showStopped" aria-describedby="stoppedHelp">利用停止中の法人・事業所も一覧に表示する</label>
 <p id="stoppedHelp" class="small" style="margin:0 0 8px">通常はチェック不要です。利用停止中の対象には、新しい評価を記録できません。</p></details>
 <div id="subBox" hidden>
@@ -115,7 +117,6 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <p id="oldDate" class="warn small hbar" hidden><span></span> <button id="useToday" type="button">今日の日付にする</button></p>
 <div id="banner" hidden><span id="bannerText"></span> <button id="carry" type="button">前回値を引き継ぐ</button></div>
 <div class="act hbar"><button id="begin" type="button" class="primary">評価の入力へ進む ↓</button></div>
-<details id="stepsBox" class="small hbar"><summary><b>使い方の流れ</b></summary><ol class="steps small" aria-label="使い方の流れ"><li>下で<b>対象</b>を選びます。</li><li><b>全86項目</b>を評価します。途中でやめても、入力はこの端末に自動で残ります。</li><li><b>2回目以降</b>は、変わった項目だけを直して「保存へ」を押します。「残りも確定して記録」を選ぶと、残りを前回と同じとして確定できます。確定した内容は、保存の前に一覧で確認できます。</li><li>ページの下の<b>「この評価を記録として保存」</b>を押します。</li><li>他の端末でも使うときは、ページの下の<b>「共有する」（ネットで公開）</b>かバックアップをします。</li></ol></details>
 <p id="state" class="small" role="status"></p>
 </div>
 </header>
@@ -196,7 +197,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div id="printHead" class="printOnly"></div>
 <main id="main"></main>
 <footer>
-<div class="act" id="footAct"><button id="commit" type="button" class="primary">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・グラフ</button><button id="csv">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button></div>
+<div class="act" id="footAct"><button id="commit" type="button" class="primary">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・グラフ</button><button id="print" hidden>印刷・PDF保存</button></div>
 <div id="footOps">
 <div id="after" class="act hbar" hidden><button id="goShare" type="button">この記録を共有する（ネットで公開）</button><button id="goAi" type="button">この記録をAIで分析する</button><button id="goNext" type="button">次の評価を始める</button></div>
 <p class="small hbar"><b>共有・別の端末で使う・ご意見</b></p>
@@ -220,7 +221,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <ol><li>アプリを開きます。共有データは開いたときに自動で読み込みます。</li><li>「法人・事業所」の欄で「└（事業所名）」を選びます。</li><li>評価を入力し、ページの下の「この評価を記録として保存」を押し、確認の画面で「この端末に記録する」を押します。</li><li>他の端末にも反映するには、「この記録を共有する」を押し、送る記録にチェックが付いていることを確認して、手順3の4以降と同じように送ります。</li></ol>
 </details>
 </div>
-<details id="footMore" class="small hbar"><summary>その他（全体の入れ直し・リセット）</summary><div class="act"><button id="refillAll" type="button">前回値を全体に入れ直す</button><button id="reset" type="button">評価全体をリセット</button></div></details>
+<details id="footMore" class="small hbar"><summary>その他（CSVでの保存・全体の入れ直し・リセット）</summary><div class="act"><button id="csv" type="button">入力中の評価をCSVで保存</button><button id="refillAll" type="button">前回値を全体に入れ直す</button><button id="reset" type="button">評価全体をリセット</button></div></details>
 <p id="msg" role="status" class="small"></p>
 <div id="appBox" class="small hbar">
 <details><summary>アプリとして使う（インストール）</summary>
@@ -234,7 +235,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 </details>
 </div>
 <p class="small" id="appVer"></p>
-<p class="small" id="adminLink" hidden><a href="admin.html">管理者画面（名簿・意見）</a></p>
+<p class="small" id="adminLink" hidden><a href="admin.html">管理者画面（事務局向け。入力では使いません）</a></p>
 <p style="font-size:.75rem">出典：International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg; November 2021.（日本語版）<br>© The International Network of Health Promoting Hospitals and Health Services 2021</p>
 </footer>
 <div id="conflict" role="alert" hidden><b>別の画面（タブ）で、入力中の内容が変わりました。この画面の内容は、まだ自動保存していません。</b><div class="act"><button id="loadOther" type="button">別の画面の内容を読み込む（この画面の未保存分は消えます）</button><button id="keepMine" type="button">この画面の内容で上書きする</button><button id="saveMine" type="button">この画面の内容をCSVで保存</button></div></div>
@@ -361,6 +362,7 @@ function status(){
   const h=readHist();
   $('#state').textContent=h===null?'保存済みの履歴データを読み取れません。上書きを防ぐため、記録の保存を停止しています。':!hasInput()?'':recorded()?'この内容は履歴に記録済みです。':st.pristine?'前回値を引き継いだ状態です（今回の評価はまだ記録していません）。点線は前回の点です（前回のまま）。同じなら押さなくて大丈夫です。変わった項目だけ直して「保存へ」を押してください。':unsaved()?'入力中（この内容はまだ履歴に記録していません）':'';
   $('#after').hidden=!(h&&recorded());
+  $('#goShare').hidden=!!(window.Share&&st.savedId&&(Share.isRecordShared(st.savedId)||Share.recordSending(st.savedId)));
   const last=latest(skey(st.f),h||[]),showB=!!(last&&complete(st.f)&&!hasInput()&&!st.base&&canEval(st.f));
   $('#banner').hidden=!showB;if(showB)$('#bannerText').textContent=`同じ対象の前回記録（${last.f.date}）があります。`;
   brokenNote();card()
@@ -379,7 +381,7 @@ function syncForm(){
   const list=Roster.subjects(roster).filter(s=>s.id===f.sid||((all||!s.stopped)&&(!q||nq(`${s.name} ${s.corp} ${s.id}`).includes(q)||unitsOf(s.id).some(u=>nq(u.name).includes(q)))));
   const opt=list.flatMap(s=>{
     const us=unitsOf(s.id),names=us.map(u=>ShareCore.normName(u.name));
-    return[[s.id,`${s.stopped?'【利用停止中】':''}${s.name}（${s.id}）`],
+    return[[s.id,`${s.stopped?'【利用停止中】':''}${s.name}${s.id.endsWith('-00')?'【法人全体】':''}（${s.id}）`],
       ...us.map(u=>[u.id,`└ ${u.status==='active'?'':'【利用停止中】'}${u.name}（${s.name}）${names.filter(n=>n===ShareCore.normName(u.name)).length>1?`ID末尾 ${u.id.slice(-4)}`:''}`])]
   });
   if(current&&!opt.some(o=>o[0]===current))opt.unshift([current,`${f.lid?placeName(f):subjectName(f)}（${current}）`]);
@@ -433,7 +435,7 @@ function setSubject(k,v){
 async function moveInput(to){
   render();save();
   const sure=Object.keys(st.r).filter(i=>!st.c[i]&&!st.bulk[i]).length,memo=Object.keys(st.n).filter(i=>st.n[i]&&!st.cn[i]&&!st.bulkn[i]).length,left=Object.keys({...st.c,...st.bulk}).length+Object.keys({...st.cn,...st.bulkn}).length;
-  const ok=await ask(`入力中の点とメモがあります。\n今：${sname(st.f)}\n次：${sname(to)}\n\n次の対象に移すのは、確認済みの点 ${sure}件とメモ ${memo}件だけです`+(left?`（未確認・まとめて確定の ${left}件は移しません）`:'')+`。\nほかの欄は、次の対象の前回値（未確認）になります。\n別の評価を始める場合は、やめて先に保存します。`,'移す','変更をやめる');
+  const ok=await ask(`入力中の点と備考があります。\n今：${sname(st.f)}\n次：${sname(to)}\n\n次の対象に移すのは、確認済みの点 ${sure}件と備考 ${memo}件だけです`+(left?`（未確認・まとめて確定の ${left}件は移しません）`:'')+`。\nほかの欄は、次の対象の前回値（未確認）になります。\n別の評価を始める場合は、やめて先に保存します。`,'移す','変更をやめる');
   if(!ok){pickOpen=false;card();return false}
   if(draftConflict)return false;
   if(to.lid&&!unitOf(to.lid)){$('#state').textContent='事業所の情報が更新されました。対象をもう一度選んでください。';return false}
@@ -480,7 +482,7 @@ function card(){
   const t=resumeTarget();
   $('#begin').textContent=!t?'評価の入力へ進む ↓':st.pristine&&st.base?`前回の内容を確認する（${t.name}から）`:`続きから（${t.name}）`;
   const old=hasInput()&&!recorded()&&!!st.f.date&&st.f.date<today();
-  $('#oldDate').hidden=!old;if(old)$('#oldDate').firstChild.textContent=`入力中の評価日は ${st.f.date} です。そのままでよければ変更は不要です。`;
+  $('#oldDate').hidden=!old;if(old)$('#oldDate').firstChild.textContent=`評価日は ${st.f.date} になっています。資料の評価日と同じなら、このままで大丈夫です（ボタンは押しません）。`;
   barText()
 }
 $('#changeTarget').onclick=()=>{pickOpen=true;card();$('#sid').focus()};
@@ -562,11 +564,11 @@ function show(i){cur=i;document.querySelectorAll('#main section').forEach((s,j)=
 function progress(){
   const done=items.filter(i=>st.r[i.id]).length,un=items.filter(i=>st.r[i.id]&&st.c[i.id]).length;
   const ok=done-un,left=items.length-done,memo=Object.keys(st.cn).length;
-  $('#prog').textContent=`確認済み ${ok} / ${items.length}`+(un?`・前回のまま ${un}`:'')+(left?`・未回答 ${left}`:'')+(memo?`・未確認のメモ ${memo}`:'');
+  $('#prog').textContent=`${st.base||un?'確認済み':'入力済み'} ${ok} / ${items.length}`+(un?`・前回のまま ${un}`:'')+(left?`・未回答 ${left}`:'')+(memo?`・未確認の備考 ${memo}`:'');
   [...$('#tabs').children].forEach((b,j)=>{const a=items.filter(i=>i.ci===j),n=a.filter(i=>st.r[i.id]&&!st.c[i.id]).length,u=a.filter(i=>st.r[i.id]&&st.c[i.id]).length;
     b.textContent=`基準${j+1}\n${n}/${a.length}${n===a.length?' ✓':''}`;b.style.whiteSpace='pre';b.setAttribute('aria-label',`基準${j+1}：確認済み ${n} / ${a.length}`+(u?`、未確認 ${u}`:''))});
   DATA.forEach((c,ci)=>{const e=document.getElementById('rest'+ci);if(!e)return;const a=items.filter(i=>i.ci===ci),none=a.filter(i=>!st.r[i.id]).length,u=a.filter(i=>st.r[i.id]&&st.c[i.id]).length,m=c.subs.filter(x=>st.cn[x.id]).length;
-    e.firstChild.textContent=none||u||m?`基準${ci+1}の残り：未回答 ${none}・未確認 ${u}`+(m?`・未確認のメモ ${m}`:''):`基準${ci+1}は、すべて回答・確認済みです。`;e.lastChild.hidden=!(none||u||m)});
+    e.firstChild.textContent=none||u||m?`基準${ci+1}の残り：未回答 ${none}・未確認 ${u}`+(m?`・未確認の備考 ${m}`:''):`基準${ci+1}は、すべて回答・確認済みです。`;e.lastChild.hidden=!(none||u||m)});
   barText()
 }
 // ---- 移動と「続きから」 ----
@@ -688,7 +690,7 @@ function render(){
        else if(base.r[it.id]!==st.r[it.id])pl.append(`　→ 今回：${label(st.r[it.id])}`)};
      // 同じ点をもう一度押しても消えない。消すのは「取消」だけ
      const pick=v=>{if(st.r[it.id]===v&&!st.c[it.id]&&!st.bulk[it.id])return;delete st.c[it.id];delete st.bulk[it.id];st.r[it.id]=v;setPos(it.id);paint();changed();progress();
-       $('#barMsg').textContent=it.id===s.items.at(-1).id&&!st.n[s.id]?`${s.id}のメモも書けます（任意）`:'';barState()};
+       $('#barMsg').textContent=it.id===s.items.at(-1).id&&!st.n[s.id]?`${s.id}の備考も書けます（任意）`:'';barState()};
      let undone=-1e9;
      undo.onclick=()=>{if(performance.now()-undone<500)return;undone=performance.now(); // 続けて2回押しても、次の操作は実行しない
        const prior=base?.r[it.id];delete st.bulk[it.id];
@@ -711,9 +713,9 @@ function render(){
     const ta=el('textarea',{rows:2,className:'memo',maxLength:10000,value:st.n[s.id]||''}),pv=el('div',{className:'pv',textContent:ta.value});
     const fit=()=>{if(!ta.offsetParent)return;ta.style.height='auto';ta.style.height=ta.scrollHeight+4+'px'};ta.fit=fit;
     const cn=el('div',{className:'memoState'});
-    if(st.cn[s.id]){const ok=el('button',{type:'button',textContent:'このままで確認'});ok.onclick=()=>{delete st.cn[s.id];delete st.bulkn[s.id];cn.textContent='前回と同じメモを確認しました。';setPos('note:'+s.id);changed();progress()};cn.append(el('span',{className:'warn',textContent:'前回のメモ（今回は未確認）'}),' ',ok)}
+    if(st.cn[s.id]){const ok=el('button',{type:'button',textContent:'このままで確認'});ok.onclick=()=>{delete st.cn[s.id];delete st.bulkn[s.id];cn.textContent='前回と同じ備考を確認しました。';setPos('note:'+s.id);changed();progress()};cn.append(el('span',{className:'warn',textContent:'前回の備考（今回は未確認）'}),' ',ok)}
     ta.oninput=()=>{st.n[s.id]=pv.textContent=ta.value;delete st.cn[s.id];delete st.bulkn[s.id];cn.textContent='';setPos('note:'+s.id);fit();changed();progress()};
-    if(st.bulkn[s.id])cn.append('前回と同じとして、まとめて確定したメモ');
+    if(st.bulkn[s.id])cn.append('前回と同じとして、まとめて確定した備考');
     sec.append(el('div',{id:'n'+s.id,className:'memoBox'},el('label',{},el('p',{className:'m',textContent:'備考と考察：'}),ta),el('div',{className:'small hbar',textContent:'個人情報は書かないでください（共有すると公開されます）。'}),cn,pv))
    });
    const jumpRest=el('button',{type:'button',textContent:'そこへ'});
@@ -780,17 +782,17 @@ $('#commit').onclick=()=>{
   const canBulk=!other&&!!src&&restR.length+restN.length>0;
   const wasUnc=restR.filter(i=>src?.r[i.id]===st.r[i.id]&&src.c[i.id]).length,wasBulk=restR.filter(i=>src?.r[i.id]===st.r[i.id]&&src.bulk?.[i.id]).length;
   const intro=(other?'【注意】前回値の引き継ぎ元と、対象が違います。\n\n':'')+'この内容を記録しますか？\n\n';
-  const head=`対象：${sname(st.f)}\n評価日：${st.f.date}`+(st.f.unit==='個人'?'':`　評価者：${st.f.who||'未記入'}`)+`\n評価の版：${indShort(indOf(st))}`+(src&&indOf(src)!==indOf(st)?`（前回は${indShort(indOf(src))}）`:'')+`\n点：今回確認 ${ok-marked}件（うち該当なし ${na}件）`+(marked?`\n　　まとめて確定済み ${marked}件`:'')+`\n　　前回のまま（未確認） ${unc}件\n　　未回答 ${miss}件\nメモ：今回書いた・直した ${m.written}件／前回と同じで確認 ${m.same}件／前回のまま（未確認） ${m.carried}件`+(m.removed?`／消した ${m.removed}件`:'');
-  const plain='記録先はこのスマホ（このブラウザ）です。この操作では公開されません。';
+  const head=`対象：${sname(st.f)}\n評価日：${st.f.date}`+(st.f.unit==='個人'?'':`　評価者：${st.f.who||'未記入'}`)+`\n評価の版：${indShort(indOf(st))}`+(src&&indOf(src)!==indOf(st)?`（前回は${indShort(indOf(src))}）`:'')+`\n点：今回確認 ${ok-marked}件（うち該当なし ${na}件）`+(marked?`\n　　まとめて確定済み ${marked}件`:'')+(unc?`\n　　前回のまま（未確認） ${unc}件`:'')+(miss?`\n　　未回答 ${miss}件`:'')+`\n備考：`+([m.written?`今回書いた・直した ${m.written}件`:'',m.same?`前回と同じで確認 ${m.same}件`:'',m.carried?`前回のまま（未確認） ${m.carried}件`:'',m.removed?`消した ${m.removed}件`:''].filter(Boolean).join('／')||'なし');
+  const plain='記録先はこの端末（このブラウザ）です。この操作では公開されません。';
   let more=null,body;
   if(canBulk){
     // 小さい画面でも、まとめて確定の説明と注意が最初に見える順にする
-    body=intro+`「残りは前回と同じにして記録」を選ぶと、前回のままの点 ${restR.length}件とメモ ${restN.length}件を、前回（${src.f.date}${src.f.unit==='個人'?'':`、${src.f.who||'評価者未記入'}`}）と同じとして今回の集計に入れます。まとめて確定した印は記録に残ります。未回答は含めません。`
+    body=intro+`「残りは前回と同じにして記録」を選ぶと、前回のままの点 ${restR.length}件と備考 ${restN.length}件を、前回（${src.f.date}${src.f.unit==='個人'?'':`、${src.f.who||'評価者未記入'}`}）と同じとして今回の集計に入れます。まとめて確定した印は記録に残ります。未回答は含めません。`
       +(wasUnc?`\n\n【注意】${wasUnc}件は、前回の記録でも未確認でした。`:'')+(wasBulk?`\n\n${wasBulk}件は、前回もまとめて確定した値です。`:'')+'\n';
     const tag=i=>src.r[i.id]===st.r[i.id]&&src.c[i.id]?'（前回も未確認）':src.r[i.id]===st.r[i.id]&&src.bulk?.[i.id]?'（前回もまとめて確定）':'';
     more=el('div',{},el('details',{},el('summary',{textContent:'確定する内容を見る'}),el('ul',{},...restR.map(i=>el('li',{textContent:`${i.id}　${label(st.r[i.id])}${tag(i)}\n${i.text}`})),...restN.map(x=>el('li',{textContent:`${x.id}の備考と考察\n${st.n[x.id]}`})))),el('div',{textContent:`\n${head}\n\n${plain}`}))
   }else body=intro+head+`\n\n未回答や未確認があっても記録できます。${plain}`;
-  ask(body,canBulk?'残りは前回と同じにして記録':'このスマホに記録する','入力に戻る',canBulk?{alt:'確認した分だけで記録',more}:{}).then(yes=>{
+  ask(body,canBulk?'残りは前回と同じにして記録':'この端末に記録する','入力に戻る',canBulk?{alt:'確認した分だけで記録',more}:{}).then(yes=>{
    if(!yes)return say('保存を取りやめました。入力は残っています。');
    const all=canBulk&&yes===true;
    if(snapshot()!==shot)return say('確認中に内容が変わったため、記録を中止しました。もう一度保存してください。');
@@ -805,7 +807,7 @@ $('#commit').onclick=()=>{
    if(indOf(st)!=='std')rec.ind=indOf(st);
    if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
    if(all){st.c={...rec.c};st.cn={...rec.cn};st.bulk={...bulk};st.bulkn={...bulkn}}
-   st.saved=snapshot();st.savedId=id;st.pristine=false;save();if(all){const y=scrollY;render();window.scrollTo(0,y)}status();window.Share?.count();say((all?`残りの点 ${restR.length}件とメモ ${restN.length}件を、前回と同じにしました。`:'')+'このスマホに記録しました。他の端末にはまだありません。他の端末でも使うには「この記録を共有する」を押してください（共有すると、ネット上で誰でも見られます）。')
+   st.saved=snapshot();st.savedId=id;st.pristine=false;save();if(all){const y=scrollY;render();window.scrollTo(0,y)}status();window.Share?.count();say((all?`残りの点 ${restR.length}件と備考 ${restN.length}件を、前回と同じにしました。`:'')+'この端末に記録しました。他の端末にはまだありません。他の端末でも使うには「この記録を共有する」を押してください（共有すると、ネット上で誰でも見られます）。')
   })
 };
 $('#loadOther').onclick=()=>location.reload();
