@@ -110,7 +110,8 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 </div>
 <div id="indRow"><label class="f">評価の版（病院は病院版、介護は介護版。迷ったら標準。選ぶと、各項目の下に参考の指標が出ます）<select id="ind"></select></label>
 <p id="indNote" class="small" role="status"></p>
-<label class="chk small"><input type="checkbox" id="indShow" checked>各項目に評価の指標を表示する（この端末の設定）</label></div>
+<label class="chk small"><input type="checkbox" id="indShow" checked>各項目に評価の指標を表示する（この端末の設定）</label>
+<label class="chk small"><input type="checkbox" id="autoNext" checked>点を選んだら、次の質問へ自動で移る（この端末の設定）</label></div>
 <label class="f">評価日<input id="date" type="date"></label>
 <label class="f" id="whoRow">評価者（氏名は書かず、役職・部署・委員会名など）<input id="who" maxlength="200"></label>
 </div>
@@ -191,6 +192,7 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <label class="f" id="aiSentBox" hidden>この回答のもとになった、コピーした指示文（新しい5件まで）<select id="aiSent"></select></label>
 <div class="act"><button id="aiSave" type="button">回答を保存</button></div>
 <p id="aiSaveMsg" role="status" class="warn small"></p>
+<div class="act"><button id="aiBack2" type="button">← 入力画面に戻る</button></div>
 <p class="small">AIの回答は誤りを含むことがあります。記録の値と照らして確認してから使ってください。</p>
 <div id="aiList"></div>
 </main>
@@ -590,6 +592,21 @@ function jump(x){
   show(x.ci);const e=document.getElementById(x.dom);if(!e)return;e.scrollIntoView();
   e.tabIndex=-1;e.focus({preventScroll:true});barState()
 }
+// 点を選んだら、同じ基準の次の質問へ移る（備考の欄は飛ばす）。基準の最後なら、その基準の残りと「次の基準へ」の場所へ移る
+let autoT=0;
+function autoAdvance(id){
+  if(!$('#autoNext').checked)return;
+  const k=items.findIndex(i=>i.id===id);if(k<0)return;
+  const now=items[k],nx=items[k+1];
+  clearTimeout(autoT);
+  autoT=setTimeout(()=>{ // 選んだ点が見えるように、少し待ってから移る
+    if(cur!==now.ci)return;
+    const e=nx&&nx.ci===now.ci?document.getElementById('i'+nx.id):document.getElementById('rest'+now.ci);if(!e)return;
+    e.scrollIntoView({behavior:'smooth',block:'start'});
+    if(nx&&nx.ci===now.ci){e.tabIndex=-1;e.focus({preventScroll:true});setPos(nx.id)}
+    barState()
+  },350)
+}
 // いま見ている位置より後ろの、次の未回答・未確認。最後まで行ったら先頭に戻る
 function goNext(){
   const top=Math.max(document.querySelector('nav').getBoundingClientRect().bottom,0)+14;
@@ -691,14 +708,14 @@ function render(){
        else if(st.bulk[it.id])pl.append('　まとめて確定（同じ点を押すと個別の確認）');
        else if(base.r[it.id]!==st.r[it.id])pl.append(`　→ 今回：${label(st.r[it.id])}`)};
      // 同じ点をもう一度押しても消えない。消すのは「取消」だけ
-     const pick=v=>{if(st.r[it.id]===v&&!st.c[it.id]&&!st.bulk[it.id])return;delete st.c[it.id];delete st.bulk[it.id];st.r[it.id]=v;setPos(it.id);paint();changed();progress();
-       $('#barMsg').textContent=it.id===s.items.at(-1).id&&!st.n[s.id]?`${s.id}の備考も書けます（任意）`:'';barState()};
+     const pick=(v,auto)=>{if(st.r[it.id]===v&&!st.c[it.id]&&!st.bulk[it.id])return;delete st.c[it.id];delete st.bulk[it.id];st.r[it.id]=v;setPos(it.id);paint();changed();progress();
+       $('#barMsg').textContent=it.id===s.items.at(-1).id&&!st.n[s.id]?`${s.id}の備考も書けます（任意）`:'';barState();if(auto)autoAdvance(it.id)};
      let undone=-1e9;
      undo.onclick=()=>{if(performance.now()-undone<500)return;undone=performance.now(); // 続けて2回押しても、次の操作は実行しない
        const prior=base?.r[it.id];delete st.bulk[it.id];
        if(prior&&!(st.c[it.id]&&st.r[it.id]===prior)){st.r[it.id]=prior;st.c[it.id]=true}else{delete st.r[it.id];delete st.c[it.id]}
        setPos(it.id);paint();changed();progress();box.tabIndex=-1;box.focus({preventScroll:true})};
-     const mk=(v,text,cls)=>{const x=el('button',{type:'button',textContent:text,className:cls||''});x.dataset.v=v;x.onclick=()=>pick(v);btns.push(x);return x};
+     const mk=(v,text,cls)=>{const x=el('button',{type:'button',textContent:text,className:cls||''});x.dataset.v=v;x.onclick=()=>pick(v,true);btns.push(x);return x};
      const row=el('div',{className:'scale'});for(let n=1;n<=10;n++)row.append(mk(String(n),String(n)));
      box.append(el('div',{className:'answer'},row,el('div',{className:'side'},mk('NA','該当なし','na'),undo)),pl);
      // キーボード：点の欄にいるときだけ。1〜9、0は10、Nは該当なし、Deleteで取消、矢印で移動
@@ -809,7 +826,9 @@ $('#commit').onclick=()=>{
    if(indOf(st)!=='std')rec.ind=indOf(st);
    if(!writeHist([...now,rec]))return say('記録を保存できませんでした。CSVで保存してください。');
    if(all){st.c={...rec.c};st.cn={...rec.cn};st.bulk={...bulk};st.bulkn={...bulkn}}
-   st.saved=snapshot();st.savedId=id;st.pristine=false;save();if(all){const y=scrollY;render();window.scrollTo(0,y)}status();window.Share?.count();say((all?`残りの点 ${restR.length}件と備考 ${restN.length}件を、前回と同じにしました。`:'')+'この端末に記録しました。他の端末にはまだありません。他の端末でも使うには「この記録を共有する」を押してください（共有すると、ネット上で誰でも見られます）。')
+   st.saved=snapshot();st.savedId=id;st.pristine=false;save();if(all){const y=scrollY;render();window.scrollTo(0,y)}status();window.Share?.count();say((all?`残りの点 ${restR.length}件と備考 ${restN.length}件を、前回と同じにしました。`:'')+'この端末に記録しました。他の端末にはまだありません。他の端末でも使うには「この記録を共有する」を押してください（共有すると、ネット上で誰でも見られます）。');
+   // 次にすることが、その場で分かるように聞く
+   if(window.Share)ask('この端末に記録しました。\n\n他の端末や事務局と共有するには、続けて「共有する」に進みます。共有すると、ネット上で誰でも見られます。','共有に進む','あとで').then(go=>{if(go)$('#goShare').click()})
   })
 };
 $('#loadOther').onclick=()=>location.reload();
@@ -819,6 +838,8 @@ $('#goAi').onclick=()=>openAi(st.savedId,'form');
 $('#ind').onchange=e=>{st.ind=e.target.value;userDirty=true;render();changed();if(hasInput())$('#state').textContent='評価の版を変えました。入力した点はそのままです。変わるのは、各項目の下の指標の文面だけです。'};
 try{if(localStorage.getItem('hph2020-beta-v2-indshow')==='0')$('#indShow').checked=false}catch(e){}
 $('#indShow').onchange=()=>{try{localStorage.setItem('hph2020-beta-v2-indshow',$('#indShow').checked?'1':'0')}catch(e){}drawInd()};
+try{if(localStorage.getItem('hph2020-beta-v2-autonext')==='0')$('#autoNext').checked=false}catch(e){}
+$('#autoNext').onchange=()=>{try{localStorage.setItem('hph2020-beta-v2-autonext',$('#autoNext').checked?'1':'0')}catch(e){}};
 $('#begin').onclick=()=>{const t=resumeTarget();if(t){jump(t);setPos(t.key)}else{$('#main').scrollIntoView();barState()}};
 $('#goNext').onclick=()=>{const x=getRec(st.savedId);if(x){carryFrom(x);$('#msg').textContent=''}};
 
@@ -1148,10 +1169,11 @@ function openAi(id,back){
   let pref='';try{pref=localStorage.getItem(AIPREF)||''}catch(e){}
   $('#aiName').value=[...$('#aiName').options].some(o=>o.value===pref)?pref:'ChatGPT';
   $('#aiNotes').checked=$('#aiNames').checked=false;$('#aiAnswer').value=workOf(id).answer;$('#aiSaveMsg').textContent=workOf(id).answer?'書きかけの回答を戻しました（まだ保存していません）。':'';drawSent();
-  $('#closeAi').textContent=back==='form'?'← 入力画面に戻る':'← 履歴に戻る';
+  $('#closeAi').textContent=$('#aiBack2').textContent=back==='form'?'← 入力画面に戻る':'← 履歴に戻る';$('#aiBack2').classList.remove('primary');
   aiLinkSync();refreshPrompt();drawAiList();window.scrollTo(0,0)
 }
 $('#closeAi').onclick=()=>{if(aiBack==='form'){showScreen('form');status()}else{showScreen('hist');drawHist()}window.scrollTo(0,0)};
+$('#aiBack2').onclick=()=>$('#closeAi').click();
 $('#aiName').onchange=()=>{try{localStorage.setItem(AIPREF,$('#aiName').value)}catch(e){}aiLinkSync()};
 $('#aiNotes').onchange=$('#aiNames').onchange=refreshPrompt;
 $('#aiPrompt').oninput=()=>$('#aiOk').checked=false;
@@ -1177,7 +1199,7 @@ $('#aiSave').onclick=()=>{
   const sent=workOf(aiId).copies.find(c=>c.id===$('#aiSent').value);
   const row={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),recordId:aiId,ai:sent?sent.ai:$('#aiName').value,savedAt:new Date().toISOString(),answer,prompt:sent?sent.prompt:'',appVer:APP_VERSION};
   if(!writeKey(AKEY,[...a,row]))return say('保存できませんでした。');
-  $('#aiAnswer').value='';putWork(aiId,null);drawSent();drawAiList();window.Share?.count();say('端末に保存しました。「共有する」で送ると公開されます。')
+  $('#aiAnswer').value='';putWork(aiId,null);drawSent();drawAiList();window.Share?.count();say('端末に保存しました。「共有する」で送ると公開されます。下のボタンで、元の画面に戻れます。');$('#aiBack2').classList.add('primary');$('#aiBack2').focus({preventScroll:true});$('#aiBack2').scrollIntoView({behavior:'smooth',block:'center'})
 };
 function drawAiList(){
   const out=$('#aiList');out.textContent='';
