@@ -17,11 +17,13 @@ for f in index.html share.js feedback.js; do sed -i "s/'hph2020-v2-/'hph2020-bet
 sed -i "s/const PREFIX='hph-app-'/const PREFIX='hph-beta-app-'/" "$out/sw.js"
 # 名簿は本番と同じものを使う
 sed -i "s/fetch('members.json'/fetch('..\/members.json'/" "$out/index.html"
-# 表示を試験版にする（管理者画面への案内は出さない）
+# 表示を試験版にする
 sed -i 's/<title>HPH2020年基準 自己評価<\/title>/<title>【試験版】HPH2020年基準 自己評価<\/title>/' "$out/index.html"
 sed -i 's/<meta name="apple-mobile-web-app-title" content="HPH自己評価">/<meta name="apple-mobile-web-app-title" content="HPH試験版">/' "$out/index.html"
 sed -i 's/^<header>$/<header>\n<p class="note"><b>これは試験版です。<\/b>ここで入力・保存・共有した内容は、本番とは別に保存され、本番の共有データには入りません。本番の記録もここには出ません。<\/p>/' "$out/index.html"
-sed -i 's/<p class="small" id="adminLink">/<p class="small" id="adminLink" hidden>/' "$out/index.html"
+# 管理者画面は本番のもの（名簿と意見は本番と同じ）を開く
+sed -i 's|<a class="btn" href="admin.html">|<a class="btn" href="../admin.html">|' "$out/index.html"
+grep -q 'href="../admin.html"' "$out/index.html"
 sed -i 's/"name": "HPH2020年基準 自己評価"/"name": "【試験版】HPH2020年基準 自己評価"/; s/"short_name": "HPH自己評価"/"short_name": "HPH試験版"/' "$out/manifest.webmanifest"
 cat > "$out/relay-config.js" <<CFG
 // 試験版の設定（tools/make-beta.sh が作る）。共有は試験用のデータ（data-test）に送る。

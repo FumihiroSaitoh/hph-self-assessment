@@ -56,7 +56,7 @@ body.barOn{padding-bottom:var(--barh,70px)}
 @media(max-width:479px){h1{font-size:1rem}}
 .card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
 #banner{border:2px solid var(--ac);border-radius:8px;padding:10px;margin-top:8px}
-#hist li{margin:3px 0}#guide{border:1px solid var(--line);border-radius:8px;padding:6px 10px}#guide h4{color:var(--ac);margin:14px 0 4px;border-bottom:1px solid var(--line)}#guide ol,#guide ul{padding-left:1.4em;margin:4px 0}#guide li{margin:3px 0}
+#hist li{margin:3px 0}#adminBox{border:2px solid var(--ac);border-radius:8px;padding:4px 12px 10px;margin:18px 0}#adminBox h3{margin-top:8px}#adminBox .btn{font-weight:bold;text-decoration:none}button.linkBtn{border:none;background:none;color:var(--ac);text-decoration:underline;padding:4px 0;min-height:44px;font:inherit;cursor:pointer}#guide{border:1px solid var(--line);border-radius:8px;padding:6px 10px}#guide h4{color:var(--ac);margin:14px 0 4px;border-bottom:1px solid var(--line)}#guide ol,#guide ul{padding-left:1.4em;margin:4px 0}#guide li{margin:3px 0}
 dialog{max-width:min(92vw,420px);border:2px solid var(--ac);border-radius:10px;background:var(--bg);color:var(--fg);padding:16px}dialog::backdrop{background:rgba(0,0,0,.5)}
 .dlgAct{flex:none}dialog.three[open]{overflow:auto}dialog.three #dlgText{min-height:min(40dvh,14em);flex-shrink:1}dialog.three .dlgAct{flex-direction:column-reverse;align-items:stretch;gap:8px}#dlgText details{white-space:normal}#dlgText li{white-space:pre-wrap;margin-bottom:6px}dialog[open]{display:flex;flex-direction:column;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}#dlgText{flex:1 1 auto;min-height:0;overflow:auto;margin:0}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;margin:6px 0;min-height:44px;padding:8px 0}.chk input{width:22px;height:22px;min-height:0;flex:none;margin:1px 0 0}
@@ -197,13 +197,18 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div id="printHead" class="printOnly"></div>
 <main id="main"></main>
 <footer>
-<div class="act" id="footAct"><button id="commit" type="button" class="primary">この評価を記録として保存</button><button id="openHist" type="button">履歴・差分・グラフ</button><button id="print" hidden>印刷・PDF保存</button></div>
+<div class="act" id="footAct"><button id="commit" type="button" class="primary">この評価を記録として保存</button></div>
 <div id="footOps">
 <div id="after" class="act hbar" hidden><button id="goShare" type="button">この記録を共有する（ネットで公開）</button><button id="goAi" type="button">この記録をAIで分析する</button><button id="goNext" type="button">次の評価を始める</button></div>
-<p class="small hbar"><b>共有・別の端末で使う・ご意見</b></p>
-<div class="act hbar"><button id="syncBtn" type="button">共有データを読み込む</button><button id="openShare" type="button">共有する</button><button id="openFb" type="button">ご意見・ご要望</button></div>
+<div class="act hbar"><button id="openHist" type="button">履歴・差分・グラフ</button><button id="openShare" type="button">共有する</button></div>
 <p id="syncInfo" class="small hbar" role="status"></p>
-<details id="guide" class="small hbar"><summary><b>使い方：-00の組織に事業所を追加する手順（組織の管理者向け）</b></summary>
+<p class="small hbar"><button id="openFb" type="button" class="linkBtn">ご意見・ご要望を送る</button></p>
+</div>
+<details id="footMore" class="small hbar"><summary>その他の操作（共有データの読み込み直し・CSV・印刷・入れ直し・リセット）</summary><div class="act"><button id="syncBtn" type="button">共有データを読み込み直す</button><button id="csv" type="button">入力中の評価をCSVで保存</button><button id="print" hidden>印刷・PDF保存</button><button id="refillAll" type="button">前回値を全体に入れ直す</button><button id="reset" type="button">評価全体をリセット</button></div></details>
+<p id="msg" role="status" class="small"></p>
+<section id="adminBox" class="hbar"><h3>組織の管理者・事務局の方へ</h3>
+<p class="small" id="adminLink"><a class="btn" href="../admin.html">管理者画面を開く（名簿の管理・届いた意見）</a></p>
+<details id="guide" class="small"><summary><b>-00の組織に事業所を追加する手順（組織の管理者向け）</b></summary>
 <p>-00は、法人・グループ全体を表す番号です。事業所を追加すると、他の端末でも選んで評価できるようになります。<b>追加する事業所名は公開されます。</b>共有した事業所を削除する手順はないため、試しの架空の名前は送らないでください。</p>
 <p><b>始める前に</b></p>
 <ul><li>インターネットに接続します。アカウントやログインは要りません。</li><li>事業所を追加して公開してよいことを、組織内で確認します。</li><li>「新しい版があります」と表示されたら「更新する」を押します。</li></ul>
@@ -216,13 +221,11 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <ol><li>ページの下の「共有する（未共有○件）」を押します。</li><li>「組織」の欄で、自分の組織を選びます。</li><li>「事業所の登録・変更：（事業所名）」にチェックを付けます。最初はチェックが付いていません。事業所だけを送る場合、記録にはチェックを付けません。</li><li>「公開される内容」を最後まで読みます。</li><li>「すべて公開されることを理解し、個人情報がないことを確認しました」にチェックを付けます。</li><li>「送信する（ネットで公開）」を押します。「送りました」と出れば完了です。</li></ol>
 <p>ネットにつながらないなどで送れなかったときは、この端末に残し、つながったときに自動でもう一度送ります。</p>
 <h4>手順4　数分後：反映を確かめる</h4>
-<ol><li>数分待ってから、ページの下の「共有データを読み込む」を押します。</li><li>「法人・事業所」の欄に「└（事業所名）」があることを確認します。</li><li>しばらくたっても出ない場合は、同じものを続けて送らず、ご意見・ご要望から管理者に知らせてください。</li></ol>
+<ol><li>数分待ってから、アプリを開き直します（ページの下の「その他の操作」にある「共有データを読み込み直す」でも読み込めます）。</li><li>「法人・事業所」の欄に「└（事業所名）」があることを確認します。</li><li>しばらくたっても出ない場合は、同じものを続けて送らず、ご意見・ご要望から管理者に知らせてください。</li></ol>
 <h4>手順5　別の端末で使う</h4>
 <ol><li>アプリを開きます。共有データは開いたときに自動で読み込みます。</li><li>「法人・事業所」の欄で「└（事業所名）」を選びます。</li><li>評価を入力し、ページの下の「この評価を記録として保存」を押し、確認の画面で「この端末に記録する」を押します。</li><li>他の端末にも反映するには、「この記録を共有する」を押し、送る記録にチェックが付いていることを確認して、手順3の4以降と同じように送ります。</li></ol>
 </details>
-</div>
-<details id="footMore" class="small hbar"><summary>その他（CSVでの保存・全体の入れ直し・リセット）</summary><div class="act"><button id="csv" type="button">入力中の評価をCSVで保存</button><button id="refillAll" type="button">前回値を全体に入れ直す</button><button id="reset" type="button">評価全体をリセット</button></div></details>
-<p id="msg" role="status" class="small"></p>
+</section>
 <div id="appBox" class="small hbar">
 <details><summary>アプリとして使う（インストール）</summary>
 <p id="appMode"></p>
@@ -235,7 +238,6 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 </details>
 </div>
 <p class="small" id="appVer"></p>
-<p class="small" id="adminLink" hidden><a href="admin.html">管理者画面（事務局向け。入力では使いません）</a></p>
 <p style="font-size:.75rem">出典：International Network of Health Promoting Hospitals and Health Services. Self-Assessment Tool for implementing the 2020 Standards for Health Promoting Hospitals and Health Services, Version 1.1. Hamburg; November 2021.（日本語版）<br>© The International Network of Health Promoting Hospitals and Health Services 2021</p>
 </footer>
 <div id="conflict" role="alert" hidden><b>別の画面（タブ）で、入力中の内容が変わりました。この画面の内容は、まだ自動保存していません。</b><div class="act"><button id="loadOther" type="button">別の画面の内容を読み込む（この画面の未保存分は消えます）</button><button id="keepMine" type="button">この画面の内容で上書きする</button><button id="saveMine" type="button">この画面の内容をCSVで保存</button></div></div>
@@ -846,7 +848,7 @@ if(history.state?.d){skipPop++;history.go(-history.state.d)}
 function showScreen(n){
   track(n);
   const form=n==='form';
-  for(const e of [$('#form'),document.querySelector('nav'),$('#main'),$('#footAct'),$('#footOps'),$('#msg')])e.hidden=!form;
+  for(const e of [$('#form'),document.querySelector('nav'),$('#main'),$('#footAct'),$('#footOps'),$('#msg'),$('#adminBox')])e.hidden=!form;
   $('#hist').hidden=n!=='hist';$('#ai').hidden=n!=='ai';$('#share').hidden=n!=='share';$('#fb').hidden=n!=='fb';
   $('#footMore').hidden=!form;
   requestAnimationFrame(()=>{barState();if(form)document.querySelectorAll('#main section:not([hidden]) textarea.memo').forEach(t=>t.fit())})
