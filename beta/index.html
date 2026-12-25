@@ -63,7 +63,7 @@ dialog{max-width:min(92vw,420px);border:2px solid var(--ac);border-radius:10px;b
 .small{font-size:.85rem}.note{font-size:.85rem;border-left:4px solid var(--ac);background:var(--soft);padding:6px 8px;margin:8px 0}
 .viz{--s1:#257de0;--s2:#f47230;--up:#257de0;--down:#ec4647;--same:#b8b8b8;--b1:#84b9f3;--b2:#519ced;--b3:#2370cd;--b4:#0f4a96;--b5:#082a57;--grid:var(--line)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .viz{--s1:#338ced;--s2:#e76624;--up:#338ced;--down:#eb6263;--same:#6a6a6a;--b1:#9dc8f7;--b2:#6aaef0;--b3:#3f8ee6;--b4:#2a74cc;--b5:#1f61ad}}
-.viz svg{width:100%;height:auto;display:block}.viz svg text{fill:var(--fg);font-size:10px}
+.viz svg{width:100%;height:auto;display:block}.tipbox{margin:4px 0;padding:8px 10px;border-left:5px solid var(--ac);background:var(--soft);font-weight:700;font-size:.95rem;min-height:1.6em}.viz svg text{fill:var(--fg);font-size:10px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;margin:4px 0}.legend i{display:inline-block;width:14px;height:10px;margin-right:4px}
 .bar{display:flex;gap:2px;height:22px;margin:2px 0 8px}.bar span{min-width:3px;border-radius:2px}
 .tw{overflow-x:auto}table{border-collapse:collapse;font-size:.8rem;width:100%}th,td{border:1px solid var(--line);padding:3px 5px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal;min-width:7em}
@@ -124,18 +124,17 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <nav><div id="tabs"></div></nav>
 <main id="hist" hidden>
 <button id="closeHist" type="button">← 入力画面に戻る</button>
-<h2>履歴</h2><label class="f">対象<select id="subject"></select></label>
+<h2>分析と履歴</h2><label class="f">対象<select id="subject"></select></label>
 <div class="act"><button id="sBackup" type="button">この対象のバックアップを書き出す</button><button id="sCsv" type="button">この対象の全履歴CSV</button></div>
 <div class="act"><button id="startNew" type="button">この対象の新しい評価を始める（前回値を引き継ぐ）</button><button id="blank" type="button">白紙の評価を始める</button></div>
-<div id="records"></div>
 <h2>改善の手がかり（AIなし）</h2>
 <p class="small">このツール独自の参考です。HPH公式の判定や点数ではありません。確認済みの1〜10だけを使います。</p>
 <label class="f">見る記録<select id="hintRec"></select></label>
 <div id="hints"></div>
-<h2>差分</h2><label class="f">比較元（前）<select id="from"></select></label><label class="f">比較先（後）<select id="to"></select></label>
-<div id="diff"></div>
 <h2>グラフ・基本解析</h2>
 <div id="analysis" class="viz"></div>
+<h2>差分</h2><label class="f">比較元（前）<select id="from"></select></label><label class="f">比較先（後）<select id="to"></select></label>
+<div id="diff"></div>
 <h2>バックアップ・解析用データ</h2>
 <p class="small">保存した記録は、まずこの端末のこのブラウザに保存されます。「共有する」で送って反映されるまでは、他の端末にはありません。ブラウザのデータを消すと未共有の記録は失われるため、共有またはバックアップをしてください。バックアップには事業所名、ID、評価者名、記述内容、保存したAIの回答が含まれます。この画面にログインや閲覧制限はありません。</p>
 <div class="act"><button id="backup" type="button">全対象のバックアップを書き出す</button><button id="allcsv" type="button">全履歴をCSVで保存</button></div>
@@ -143,6 +142,8 @@ textarea{display:none}.pv{display:block;white-space:pre-wrap;border:1px solid #9
 <div class="act"><button id="rawOut" type="button">保存データをそのまま書き出す（読み取れない場合の控え）</button></div>
 <p class="small">控えには記録や記述がそのまま入ります。取り扱いに注意してください。通常の「読み込む」では戻せません。</p>
 <p id="hmsg" role="status" class="warn"></p>
+<h2>記録の一覧</h2>
+<div id="records"></div>
 </main>
 <main id="share" hidden>
 <button id="closeShare" type="button">← 戻る</button>
@@ -1026,18 +1027,27 @@ const sv=(t,a={},...c)=>{const e=document.createElementNS(NS,t);for(const k in a
 // y軸は1〜10。値がない回は線をつながない
 function lineChart(name,xs,series,tip){
   const W=340,H=140,L=22,R=26,T=8,B=20,X=i=>xs.length<2?(L+W-R)/2:L+8+(W-R-L-16)*i/(xs.length-1),Y=v=>T+(H-T-B)*(10-v)/9;
-  const g=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':name}),out=el('div',{className:'prev',textContent:'グラフをタップすると、その回の値を表示します。'});
+  const g=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':name}),out=el('div',{className:'tipbox',role:'status'});
   for(const v of [1,4,7,10])g.append(sv('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),style:'stroke:var(--grid)'}),sv('text',{x:L-6,y:Y(v)+3,'text-anchor':'end'},String(v)));
   series.forEach(s=>{
    let d='',pen=false;s.v.forEach((v,i)=>{if(v===null){pen=false;return}d+=`${pen?'L':'M'}${X(i)} ${Y(v)}`;pen=true});
    g.append(sv('path',{d,style:`fill:none;stroke:var(${s.color});stroke-width:2${s.dash?';stroke-dasharray:5 4':''}`}));
    s.v.forEach((v,i)=>{if(v!==null)g.append(sv('circle',{cx:X(i),cy:Y(v),r:s.dash?3:4,style:`fill:var(${s.color});stroke:var(--bg);stroke-width:1.5`}))})
   });
-  const m=series[0].v;for(let i=m.length-1;i>=0;i--)if(m[i]!==null){g.append(sv('text',{x:Math.min(X(i)+7,W-24),y:Y(m[i])+(m[i]>9?12:-5)},String(Math.round(m[i]*10)/10)));break}
   g.append(sv('text',{x:L,y:H-4},xs[0]||''));if(xs.length>1)g.append(sv('text',{x:W-R,y:H-4,'text-anchor':'end'},xs[xs.length-1]));
-  const step=xs.length<2?W:(W-R-L-16)/(xs.length-1);
-  xs.forEach((_,i)=>{const h=sv('rect',{x:X(i)-step/2,y:0,width:step,height:H,style:'fill:transparent;cursor:pointer'},sv('title',{},tip(i)));h.onclick=h.onmouseenter=()=>out.textContent=tip(i);g.append(h)});
-  return el('div',{},g,out)
+  // 選んだ回：縦線・大きな丸・点の横に値を出す。説明は、グラフの上の枠に太字で出す
+  const mark=sv('g'),step=xs.length<2?W:(W-R-L-16)/(xs.length-1);
+  const show=i=>{
+   mark.textContent='';mark.append(sv('line',{x1:X(i),x2:X(i),y1:T,y2:H-B,style:'stroke:var(--fg);stroke-width:1;stroke-dasharray:2 3'}));
+   series.forEach(s=>{const v=s.v[i];if(v===null)return;
+    mark.append(sv('circle',{cx:X(i),cy:Y(v),r:7,style:`fill:var(${s.color});stroke:var(--fg);stroke-width:2`}));
+    const right=X(i)>W/2;
+    mark.append(sv('text',{x:X(i)+(right?-11:11),y:Y(v)+(s.dash?14:-8),'text-anchor':right?'end':'start',style:'font-size:13px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:3px'},(Math.round(v*10)/10).toFixed(1)))});
+   out.textContent=tip(i)};
+  g.append(mark);
+  xs.forEach((_,i)=>{const h=sv('rect',{x:X(i)-step/2,y:0,width:step,height:H,style:'fill:transparent;cursor:pointer'},sv('title',{},tip(i)));h.onclick=h.onmouseenter=()=>show(i);g.append(h)});
+  show(xs.length-1);
+  return el('div',{},out,g,el('p',{className:'prev',textContent:'グラフをタップすると、その回の値を上の枠と点の横に表示します。'}))
 }
 function stackBar(parts,desc){
   const total=parts.reduce((a,p)=>a+p.n,0),out=el('div',{className:'bar',role:'img',ariaLabel:desc});
@@ -1057,11 +1067,28 @@ function refCsv(list){
 }
 const BINS=[['1–2',1,2,'--b1'],['3–4',3,4,'--b2'],['5–6',5,6,'--b3'],['7–8',7,8,'--b4'],['9–10',9,10,'--b5']];
 let anCrit='all',anItem='';
+// レーダーチャート：5つの基準ごとの平均（確認済みの1〜10）。最新を実線、ひとつ前を点線で重ねる
+function radarChart(cur,prev){
+  const n=DATA.length,W=340,H=300,cx=170,cy=150,R=100,ang=i=>-Math.PI/2+2*Math.PI*i/n,P=(i,v)=>[cx+R*v/10*Math.cos(ang(i)),cy+R*v/10*Math.sin(ang(i))];
+  const val=x=>x?DATA.map(c=>stats(x,idsC(c)).mean):null,a=val(cur),b=val(prev);
+  const g=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'基準ごとの平均のレーダーチャート。'+DATA.map((c,i)=>`基準${c.id} ${f1(a[i])}`).join('、')});
+  for(const r of [2,4,6,8,10]){g.append(sv('polygon',{points:DATA.map((_,i)=>P(i,r).join(',')).join(' '),style:'fill:none;stroke:var(--grid)'}));g.append(sv('text',{x:cx+3,y:cy-R*r/10+10,style:'font-size:9px'},String(r)))}
+  DATA.forEach((c,i)=>{const [x,y]=P(i,10),[lx,ly]=P(i,11.8);g.append(sv('line',{x1:cx,y1:cy,x2:x,y2:y,style:'stroke:var(--grid)'}));
+   g.append(sv('text',{x:lx,y:ly+3,'text-anchor':Math.abs(lx-cx)<6?'middle':lx>cx?'start':'end',style:'font-size:11px;font-weight:700'},`基準${c.id}`))});
+  const poly=(vals,color,dash)=>{const pts=vals.map((v,i)=>P(i,v===null?0:v));g.append(sv('polygon',{points:pts.map(q=>q.join(',')).join(' '),style:`fill:${dash?'none':`var(${color})`};fill-opacity:.22;stroke:var(${color});stroke-width:2${dash?';stroke-dasharray:5 4':''}`}));
+   pts.forEach(q=>g.append(sv('circle',{cx:q[0],cy:q[1],r:dash?3:4,style:`fill:var(${color});stroke:var(--bg);stroke-width:1.5`})))};
+  if(b)poly(b,'--s2',true);poly(a,'--s1',false);
+  a.forEach((v,i)=>{if(v===null)return;const [x,y]=P(i,v);g.append(sv('text',{x:x+(x>cx+4?9:x<cx-4?-9:0),y:y+(y<cy-4?-9:y>cy+4?15:4),'text-anchor':x>cx+4?'start':x<cx-4?'end':'middle',style:'font-size:13px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:3px'},f1(v)))});
+  const tbl=table(['基準','今回'+(b?'':''),...(b?['前回']:[])],DATA.map((c,i)=>[`基準${c.id}`,f1(a[i]),...(b?[f1(b[i])]:[])]));
+  return el('div',{},legend([[`今回（${cur.f.date}）`,'--s1'],...(b?[[`前回（${prev.f.date}）`,'--s2',true]]:[])]),g,el('p',{className:'prev',textContent:'各基準の平均（確認済みの1〜10）です。外側ほど高い点です。'+REF}),el('details',{},el('summary',{textContent:'数値を表で見る'}),tbl))
+}
 function drawAnalysis(list,cmp){
   const out=$('#analysis');out.textContent='';
   if(!list.length){out.append(el('p',{textContent:'記録を保存すると、解析を表示します。'}));return}
   const xs=list.map(x=>x.f.date),H=['区分','中央値','平均','使用/項目','該当なし','未回答','未確認','まとめて確定'];
   out.append(el('p',{className:'note',textContent:`中央値と平均は「${REF}」です。集計には確認済み（まとめて確定を含む）の1〜10だけを使い、該当なし・未回答・前回値のまま（未確認）は除きます。使う項目が回ごとに違うと値も変わるため、使用数も確認してください。事業所の順位付けには使わないことを勧めます。`}));
+  // 全体像（レーダーチャート）
+  out.append(el('h3',{textContent:'基準ごとの全体像（レーダーチャート）'}),radarChart(list[list.length-1],list.length>1?list[list.length-2]:null));
   // 参考値の表
   const sel=el('select',{ariaLabel:'参考値を表示する記録'},...list.map((x,i)=>el('option',{value:i,textContent:recName(x)}))),box=el('div');
   sel.value=String(list.length-1);sel.onchange=()=>{box.textContent='';box.append(table(H,refRows(list[+sel.value])))};
